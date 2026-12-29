@@ -1,0 +1,1589 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0A1424">
+<meta name="description" content="PrivatWatch — таймер купленных приватов: никнеймы, сроки 7/30 дней и уведомления перед истечением.">
+<title>PrivatWatch — таймер приватов</title>
+<link id="favicon" rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ============ ТОКЕНЫ / БАЗА ============ */
+:root{
+  --bg:#0A1424; --bg2:#0C182C;
+  --panel:#101F36; --panel2:#152742; --panel3:#1C3152;
+  --line:#22375A; --line2:#2F4B7C;
+  --text:#E9EFFA; --text2:#A7B6D4; --mut:#7E92B6;
+  --blue:#4E8FFF; --blue2:#7FB0FF; --blue-t:rgba(78,143,255,.14);
+  --green:#3ECF8E; --green-t:rgba(62,207,142,.13);
+  --amber:#FFB454; --amber-t:rgba(255,180,84,.14);
+  --red:#FF6577;  --red-t:rgba(255,101,119,.13);
+  --violet:#8B8DFF; --cyan:#43C6DB;
+  --r:14px; --rs:10px; --nav:64px;
+  --sh:0 12px 32px rgba(3,8,18,.5);
+  --mono:'JetBrains Mono',ui-monospace,Consolas,monospace;
+  --disp:'Russo One',system-ui,sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-behavior:smooth}
+body{
+  font:15px/1.5 'Manrope',system-ui,sans-serif; color:var(--text); background:var(--bg);
+  min-height:100vh; -webkit-font-smoothing:antialiased;
+}
+body::before{content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+  background:
+    radial-gradient(rgba(140,170,230,.05) 1px, transparent 1px) 0 0/26px 26px,
+    linear-gradient(180deg,#0D1B32 0%,var(--bg) 420px);
+  -webkit-mask-image:linear-gradient(#000 0%,rgba(0,0,0,.35) 55%,rgba(0,0,0,.15) 100%);
+          mask-image:linear-gradient(#000 0%,rgba(0,0,0,.35) 55%,rgba(0,0,0,.15) 100%);
+}
+body.lock{overflow:hidden}
+::selection{background:rgba(78,143,255,.35)}
+/* скроллбары в стиле проекта */
+*{scrollbar-width:thin; scrollbar-color:#2A4470 transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#24406B;border-radius:8px;border:2px solid var(--bg)}
+::-webkit-scrollbar-thumb:hover{background:#33538A}
+a{color:var(--blue2);text-decoration:none}
+button{font:inherit;color:inherit}
+mark{background:var(--blue-t);color:var(--blue2);border-radius:4px;padding:0 2px}
+kbd{font:600 11px var(--mono);color:var(--mut);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:2px 6px}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px;border-radius:6px}
+.ico{display:inline-flex;width:18px;height:18px;flex:none}
+.ico svg,.ic{width:100%;height:100%;display:block}
+
+/* ============ КНОПКИ / ПОЛЯ ============ */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:10px 16px;
+  border-radius:var(--rs);border:1px solid transparent;font-weight:700;font-size:14px;cursor:pointer;
+  transition:background .15s,border-color .15s,color .15s,transform .1s;white-space:nowrap}
+.btn:active{transform:translateY(1px)}
+.btn .ico{width:16px;height:16px}
+.btn-pri{background:var(--blue);color:#071322}
+.btn-pri:hover{background:var(--blue2)}
+.btn-ghost{background:transparent;border-color:var(--line2);color:var(--text2)}
+.btn-ghost:hover{border-color:var(--blue);color:var(--text);background:var(--blue-t)}
+.btn-red{background:transparent;border-color:rgba(255,101,119,.4);color:var(--red)}
+.btn-red:hover{background:var(--red-t);border-color:var(--red)}
+.btn-sm{padding:7px 12px;font-size:13px}
+.btn-xs{padding:5px 9px;font-size:12px;border-radius:8px}
+.btn-icon{width:36px;height:36px;padding:0;border-radius:10px}
+.btn-icon.sm{width:30px;height:30px;border-radius:8px}
+.btn-icon.sm .ico{width:15px;height:15px}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.btn-block{width:100%}
+input[type=text],input[type=number],input[type=datetime-local],textarea,select{
+  width:100%;background:#0C1930;border:1px solid var(--line);border-radius:var(--rs);
+  color:var(--text);padding:10px 12px;font:500 14px 'Manrope',sans-serif;transition:border-color .15s,box-shadow .15s}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-t)}
+input::placeholder,textarea::placeholder{color:#5D7196}
+input.err{border-color:var(--red);box-shadow:0 0 0 3px var(--red-t)}
+textarea{resize:vertical;min-height:56px}
+input[type=number]{-moz-appearance:textfield}
+input::-webkit-outer-spin-button,input::-webkit-inner-spin-button{-webkit-appearance:none}
+select{appearance:none;-webkit-appearance:none;cursor:pointer;padding-right:32px}
+.sel-wrap{position:relative}
+.sel-wrap>.ico{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--mut);pointer-events:none}
+input[type=checkbox]:not(.sw-in){appearance:none;-webkit-appearance:none;width:18px;height:18px;flex:none;cursor:pointer;
+  border:1.5px solid var(--line2);border-radius:5px;background:#0C1930;transition:.15s;vertical-align:middle}
+input[type=checkbox]:not(.sw-in):hover{border-color:var(--blue)}
+input[type=checkbox]:not(.sw-in):checked{background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23071322' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center/12px no-repeat;border-color:var(--blue)}
+input[type=checkbox]:not(.sw-in):indeterminate{background:var(--blue) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23071322' stroke-width='3.4' stroke-linecap='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E") center/12px no-repeat;border-color:var(--blue)}
+/* переключатель */
+.switch{display:inline-flex;align-items:center;gap:10px;cursor:pointer;user-select:none}
+.sw-in{position:absolute;opacity:0;width:0;height:0}
+.sw-track{width:40px;height:22px;flex:none;border-radius:99px;background:var(--panel3);border:1px solid var(--line2);position:relative;transition:.2s}
+.sw-track::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:var(--text2);transition:.2s}
+.sw-in:checked+.sw-track{background:var(--blue);border-color:var(--blue)}
+.sw-in:checked+.sw-track::after{transform:translateX(18px);background:#071322}
+.sw-in:focus-visible+.sw-track{outline:2px solid var(--blue);outline-offset:2px}
+.sw-lbl{font-size:14px;font-weight:600;color:var(--text2)}
+
+/* ============ НАВБАР ============ */
+.nav{position:fixed;top:0;left:0;right:0;height:var(--nav);z-index:60;
+  background:rgba(11,22,38,.97);border-bottom:1px solid var(--line)}
+.nav-in{max-width:1280px;margin:0 auto;height:100%;padding:0 20px;display:flex;align-items:center;gap:16px}
+.brand{display:flex;align-items:center;gap:10px;color:var(--text)}
+.brand svg{flex:none}
+.brand-t{display:flex;flex-direction:column;line-height:1.15}
+.brand-t b{font:400 15px var(--disp);letter-spacing:1.5px}
+.brand-t span{font-size:10px;color:var(--mut);letter-spacing:.6px;text-transform:uppercase}
+.nav-links{display:flex;gap:4px;margin-left:10px}
+.nav-link{font-size:13px;font-weight:700;color:var(--text2);padding:8px 11px;border-radius:8px;transition:.15s}
+.nav-link:hover{color:var(--text);background:var(--panel2)}
+.nav-link.on{color:var(--blue2);background:var(--blue-t)}
+.nav-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.perm-chip{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:700;padding:7px 12px;
+  border-radius:99px;border:1px solid var(--line2);background:transparent;color:var(--text2);cursor:pointer;transition:.15s}
+.perm-chip:hover{border-color:var(--blue);color:var(--text)}
+.perm-chip .dot{width:7px;height:7px;border-radius:50%;background:var(--mut);flex:none}
+.perm-chip.p-ok .dot{background:var(--green)}
+.perm-chip.p-ok{border-color:rgba(62,207,142,.4);color:var(--green)}
+.perm-chip.p-no .dot{background:var(--red)}
+.perm-chip.p-ask{border-color:rgba(78,143,255,.5);color:var(--blue2)}
+.perm-chip.p-ask .dot{background:var(--blue)}
+.bell-wrap{position:relative}
+.badge{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:99px;
+  background:var(--red);color:#fff;font:700 10px/17px var(--mono);text-align:center;border:2px solid #0B1626}
+.badge.pop{animation:pop .4s ease}
+@keyframes pop{40%{transform:scale(1.35)}}
+
+/* ============ КАРКАС ============ */
+.wrap{max-width:1280px;margin:0 auto;padding:calc(var(--nav) + 26px) 20px 30px}
+section,[id]{scroll-margin-top:calc(var(--nav) + 16px)}
+.hero{margin-bottom:24px}
+.hero h1{font:400 clamp(22px,3.2vw,33px)/1.3 var(--disp);letter-spacing:.5px;margin-bottom:10px}
+.hero h1 em{font-style:normal;color:var(--blue2)}
+.hero p{color:var(--text2);max-width:680px;font-size:15px}
+.reveal{animation:up .55s cubic-bezier(.22,.8,.3,1) both;animation-delay:calc(var(--i,0)*70ms)}
+@keyframes up{from{opacity:0;transform:translateY(12px)}}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}
+.stat{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px}
+.stat .s-ic{position:absolute;top:14px;right:14px;width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center}
+.stat .s-ic .ico{width:16px;height:16px}
+.stat b{display:block;font:700 27px var(--mono);letter-spacing:-.5px}
+.stat .s-l{font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--mut);margin-bottom:6px}
+.stat small{display:block;font-size:12px;color:var(--mut);margin-top:4px}
+.stat--a b{color:var(--green)} .stat--a .s-ic{background:var(--green-t);color:var(--green)}
+.stat--s b{color:var(--amber)} .stat--s .s-ic{background:var(--amber-t);color:var(--amber)}
+.stat--e b{color:var(--red)}   .stat--e .s-ic{background:var(--red-t);color:var(--red)}
+.stat--t b{color:var(--blue2)} .stat--t .s-ic{background:var(--blue-t);color:var(--blue2)}
+/* строка ближайшего истечения */
+.strip{display:flex;align-items:center;flex-wrap:wrap;gap:12px 16px;background:var(--panel);
+  border:1px solid var(--line);border-radius:var(--r);padding:13px 18px;margin-bottom:26px}
+.strip .ico{width:20px;height:20px}
+.strip .s-label{font-size:11px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--mut)}
+.strip .s-nick{font:400 16px var(--disp);color:var(--text);background:none;border:0;cursor:pointer;padding:0;letter-spacing:.5px}
+.strip .s-nick:hover{color:var(--blue2);text-decoration:underline}
+.strip .s-left{font:700 21px var(--mono);margin-left:auto}
+.strip--ok .ico{color:var(--blue2)} .strip--ok .s-left{color:var(--blue2)}
+.strip--soon{border-color:rgba(255,180,84,.45);background:linear-gradient(90deg,rgba(255,180,84,.09),var(--panel) 55%)}
+.strip--soon .ico,.strip--soon .s-left{color:var(--amber)}
+.strip--dead{border-color:rgba(255,101,119,.45);background:linear-gradient(90deg,rgba(255,101,119,.09),var(--panel) 55%)}
+.strip--dead .ico,.strip--dead .s-left{color:var(--red)}
+.strip--dead .s-left{font-size:15px}
+
+.grid{display:grid;grid-template-columns:380px 1fr;gap:22px;align-items:start}
+.side{position:sticky;top:calc(var(--nav) + 16px);max-height:calc(100vh - var(--nav) - 32px);
+  overflow:auto;display:flex;flex-direction:column;gap:16px;padding:2px 4px 2px 2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px}
+.card h2{display:flex;align-items:center;gap:10px;font:400 16px var(--disp);letter-spacing:.6px;margin-bottom:16px}
+.card h2 .ico{color:var(--blue2);width:19px;height:19px}
+.count-tag{font:600 12px var(--mono);color:var(--blue2);background:var(--blue-t);border-radius:99px;padding:2px 9px;margin-left:2px}
+
+/* ============ ФОРМА ============ */
+.field{margin-bottom:14px}
+.field>label{display:block;font-size:12px;font-weight:800;color:var(--text2);margin-bottom:6px;letter-spacing:.3px}
+.seg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.seg-btn{padding:10px 6px;border-radius:var(--rs);border:1px solid var(--line);background:transparent;
+  font-weight:700;font-size:13px;color:var(--text2);cursor:pointer;transition:.15s}
+.seg-btn:hover{border-color:var(--line2);color:var(--text)}
+.seg-btn.on{border-color:var(--blue);background:var(--blue-t);color:var(--blue2)}
+.step{display:flex;gap:6px;align-items:center;margin-top:8px}
+.step input{width:74px;text-align:center;font-family:var(--mono);font-weight:600}
+.step .btn{flex:none}
+.step small{color:var(--mut);font-size:12px;margin-left:4px}
+.check-row{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:600;color:var(--text2);cursor:pointer;margin-bottom:8px}
+.err-msg{font-size:12px;color:var(--red);margin-top:6px;font-weight:600}
+.hint{font-size:12px;color:var(--mut);line-height:1.55}
+
+/* ============ НАСТРОЙКИ ============ */
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.set-row:last-of-type{border-bottom:0}
+.set-row .sr-t{font-size:13px;font-weight:700;color:var(--text2)}
+.set-row select{width:118px;padding:8px 30px 8px 10px;font-size:13px}
+.set-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+.set-actions .btn-block{grid-column:1/-1}
+.perm-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:11px 0;border-bottom:1px solid var(--line)}
+#permHint{font-size:12px;color:var(--mut);width:100%;line-height:1.5}
+.set-note{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+
+/* ============ СПИСОК / ТУЛБАР ============ */
+.list-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.list-head h2{font:400 17px var(--disp);letter-spacing:.6px;display:flex;align-items:center;gap:10px}
+.list-head h2 .ico{color:var(--blue2);width:19px;height:19px}
+.toolbar{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.tb-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.search-wrap{position:relative;flex:1;min-width:200px}
+.search-wrap>.ico{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--mut);pointer-events:none}
+.search-wrap input{padding-left:36px;padding-right:64px}
+.search-wrap kbd{position:absolute;right:34px;top:50%;transform:translateY(-50%)}
+.s-clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:26px;height:26px;border:0;border-radius:7px;
+  background:transparent;color:var(--mut);cursor:pointer;display:none;align-items:center;justify-content:center}
+.s-clear.show{display:flex}
+.s-clear:hover{background:var(--panel2);color:var(--text)}
+.s-clear .ico{width:14px;height:14px}
+#sortSel{width:200px}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:6px 13px;border-radius:99px;border:1px solid var(--line);
+  background:transparent;font-size:13px;font-weight:700;color:var(--text2);cursor:pointer;transition:.15s}
+.chip span{font:600 11px var(--mono);color:var(--mut);background:var(--panel2);border-radius:99px;padding:1px 7px}
+.chip:hover{border-color:var(--line2);color:var(--text)}
+.chip.on{border-color:var(--blue);background:var(--blue-t);color:var(--blue2)}
+.chip.on span{color:var(--blue2);background:rgba(78,143,255,.18)}
+.sel-all{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--text2);cursor:pointer;white-space:nowrap}
+.views-row{display:flex;gap:7px;flex-wrap:wrap;align-items:center;position:relative}
+.views-lbl{font-size:11px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--mut);margin-right:2px}
+.vchip{display:inline-flex;align-items:center;gap:4px;padding:5px 6px 5px 12px;border-radius:99px;
+  border:1px dashed var(--line2);font-size:12px;font-weight:700;color:var(--text2);cursor:pointer;transition:.15s}
+.vchip:hover{border-color:var(--violet);color:var(--text)}
+.vchip.on{border-style:solid;border-color:var(--violet);background:rgba(139,141,255,.13);color:#B9BAFF}
+.vchip button{border:0;background:transparent;color:var(--mut);width:18px;height:18px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.vchip button:hover{background:var(--red-t);color:var(--red)}
+.vchip button .ico{width:11px;height:11px}
+.view-pop{position:absolute;top:calc(100% + 8px);left:0;z-index:40;background:var(--panel2);border:1px solid var(--line2);
+  border-radius:12px;padding:12px;box-shadow:var(--sh);display:flex;gap:8px;width:min(340px,90vw);animation:up .2s ease both}
+.view-pop input{flex:1}
+/* массовые действия */
+.bulk{position:sticky;top:calc(var(--nav) + 10px);z-index:30;display:flex;align-items:center;gap:8px;flex-wrap:wrap;
+  background:#16294A;border:1px solid rgba(78,143,255,.5);border-radius:12px;padding:10px 14px;margin-bottom:12px;box-shadow:var(--sh);animation:up .2s ease both}
+.bulk b{font:700 13px var(--mono);color:var(--blue2);margin-right:6px}
+.bulk .sp{flex:1}
+.manual-hint{display:flex;gap:9px;align-items:center;font-size:12.5px;color:var(--text2);background:var(--panel);
+  border:1px dashed var(--line2);border-radius:10px;padding:9px 13px;margin-bottom:12px}
+.manual-hint .ico{width:15px;height:15px;color:var(--violet);flex:none}
+
+/* ============ КАРТОЧКА ЗАПИСИ ============ */
+.list{display:flex;flex-direction:column;gap:10px}
+.list.anim .rec{animation:up .45s cubic-bezier(.22,.8,.3,1) both;animation-delay:calc(var(--i,0)*45ms)}
+.rec{position:relative;display:grid;grid-template-columns:auto auto auto 1fr auto auto;align-items:center;gap:14px;
+  background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:13px 16px 15px;overflow:hidden;
+  transition:border-color .15s,transform .15s,box-shadow .15s}
+.rec::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px}
+.rec:hover{border-color:var(--line2);transform:translateY(-1px);box-shadow:0 6px 18px rgba(3,8,18,.35)}
+.rec--active::before{background:var(--blue)}
+.rec--soon::before{background:var(--amber)}
+.rec--expired::before{background:var(--red)}
+.rec--expired{opacity:.87}
+.rec.selected{border-color:var(--blue);background:#12233E}
+.rec.dragging{opacity:.45;border-style:dashed;border-color:var(--blue)}
+.rec.flash{animation:flash 1.3s ease-out 1}
+@keyframes flash{0%{box-shadow:0 0 0 2px var(--blue)}100%{box-shadow:0 0 0 2px transparent}}
+.rec-bar{position:absolute;left:0;bottom:0;height:3px;border-radius:0 3px 3px 0;transition:width 1s linear}
+.rec--active .rec-bar{background:var(--blue)}
+.rec--soon .rec-bar{background:var(--amber)}
+.rec--expired .rec-bar{background:var(--red)}
+.grip{cursor:grab;color:var(--mut);width:18px;height:26px;display:flex;align-items:center}
+.grip:hover{color:var(--text2)}
+.grip:active{cursor:grabbing}
+.avatar{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+  font:400 16px var(--disp);flex:none;letter-spacing:.5px}
+.rec-main{background:none;border:0;padding:0;text-align:left;cursor:pointer;min-width:0;color:inherit}
+.rec-main:hover .nick{color:var(--blue2)}
+.nick-line{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}
+.nick{font-weight:800;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px;transition:color .15s}
+.term{font:600 11px var(--mono);color:var(--text2);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:2px 7px;flex:none}
+.pill{font-size:10.5px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;border-radius:6px;padding:3px 8px;flex:none}
+.pill--active{background:var(--blue-t);color:var(--blue2)}
+.pill--soon{background:var(--amber-t);color:var(--amber)}
+.pill--expired{background:var(--red-t);color:var(--red)}
+.dates{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut);margin-top:4px}
+.dates .ico{width:13px;height:13px;flex:none}
+.cd-block{text-align:right;min-width:126px}
+.cd{font:600 15px var(--mono);letter-spacing:-.3px}
+.rec--active .cd{color:var(--blue2)} .rec--soon .cd{color:var(--amber)} .rec--expired .cd{color:var(--red)}
+.cd-l{font-size:11px;color:var(--mut)}
+.acts{display:flex;gap:6px;align-items:center}
+.acts .ext{font-family:var(--mono);font-weight:600}
+.acts .del:hover{border-color:var(--red);color:var(--red);background:var(--red-t)}
+
+/* пустые состояния */
+.empty{border:1.5px dashed var(--line2);border-radius:var(--r);padding:46px 24px;text-align:center;color:var(--text2)}
+.empty svg{width:76px;height:76px;color:var(--mut);opacity:.85;margin-bottom:14px}
+.empty b{display:block;font:400 16px var(--disp);letter-spacing:.5px;color:var(--text);margin-bottom:6px}
+.empty p{font-size:13.5px;color:var(--mut);max-width:380px;margin:0 auto 16px}
+
+/* ============ ПАНЕЛЬ УВЕДОМЛЕНИЙ ============ */
+.bell-panel{position:fixed;top:calc(var(--nav) + 8px);right:16px;z-index:70;width:min(384px,calc(100vw - 24px));
+  max-height:min(480px,calc(100vh - var(--nav) - 24px));display:flex;flex-direction:column;
+  background:var(--panel);border:1px solid var(--line2);border-radius:14px;box-shadow:var(--sh);animation:up .22s ease both}
+.bp-head{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.bp-head b{font-size:14px;margin-right:auto}
+.bp-head button{border:0;background:none;color:var(--mut);font-size:12px;font-weight:700;cursor:pointer;padding:5px 8px;border-radius:7px}
+.bp-head button:hover{color:var(--text);background:var(--panel2)}
+.bp-head button[disabled]{opacity:.4;pointer-events:none}
+.ntf-list{overflow:auto;padding:6px}
+.ntf{display:flex;gap:11px;width:100%;text-align:left;background:transparent;border:0;border-radius:10px;padding:11px 10px;cursor:pointer;transition:.15s;align-items:flex-start}
+.ntf:hover{background:var(--panel2)}
+.ntf.read{opacity:.62}
+.ntf-ic{width:30px;height:30px;border-radius:9px;flex:none;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.ntf-ic .ico{width:15px;height:15px}
+.ntf-ic--soon{background:var(--amber-t);color:var(--amber)}
+.ntf-ic--expired{background:var(--red-t);color:var(--red)}
+.ntf-ic--test,.ntf-ic--info{background:var(--blue-t);color:var(--blue2)}
+.ntf-main{min-width:0;flex:1}
+.ntf-title{display:block;font-size:13px;font-weight:800}
+.ntf-body{display:block;font-size:12.5px;color:var(--text2);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ntf-time{display:block;font:500 11px var(--mono);color:var(--mut);margin-top:3px}
+.ntf-dot{width:7px;height:7px;border-radius:50%;background:var(--blue);flex:none;margin-top:6px}
+.ntf.read .ntf-dot{visibility:hidden}
+.bp-empty{padding:30px 22px;text-align:center;color:var(--mut);font-size:13px;line-height:1.6}
+.bp-empty .ico{width:26px;height:26px;margin:0 auto 10px;display:block;color:var(--line2)}
+
+/* ============ ДРАВЕР ============ */
+.scrim{position:fixed;inset:0;z-index:80;background:rgba(5,9,18,.62);opacity:0;pointer-events:none;transition:opacity .25s}
+.scrim.show{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;z-index:90;width:min(440px,100vw);background:#0E1B31;
+  border-left:1px solid var(--line2);transform:translateX(105%);transition:transform .3s cubic-bezier(.22,.8,.3,1);
+  display:flex;flex-direction:column}
+.drawer.open{transform:translateX(0)}
+.d-head{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--line);flex:none}
+.d-head .avatar{width:44px;height:44px;font-size:18px}
+.d-title{min-width:0;flex:1}
+.d-title h3{font:400 16px var(--disp);letter-spacing:.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;outline:none}
+.d-title .pill{display:inline-block;margin-top:4px}
+.d-scroll{overflow:auto;padding:18px;flex:1}
+.ring-wrap{position:relative;width:136px;margin:2px auto 6px}
+.ring{width:136px;height:136px;display:block}
+.ring-bg{fill:none;stroke:var(--panel3);stroke-width:9}
+.ring-fg{fill:none;stroke-width:9;stroke-linecap:round;stroke-dasharray:351.86;transition:stroke-dashoffset 1s linear,stroke .3s}
+.ring-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.ring-c b{font:700 30px var(--mono)}
+.ring-c span{font-size:11px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.8px}
+.ring-c em{font:600 13px var(--mono);font-style:normal;color:var(--text2);margin-top:4px}
+.d-pct{text-align:center;font-size:12px;color:var(--mut);margin-bottom:14px}
+.d-dates{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px}
+.d-date{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+.d-date span{display:block;font-size:10.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--mut)}
+.d-date b{font:600 12.5px var(--mono);color:var(--text)}
+.d-sec{font-size:11px;font-weight:800;letter-spacing:1.2px;text-transform:uppercase;color:var(--mut);margin:18px 0 10px;display:flex;align-items:center;gap:8px}
+.d-sec::after{content:"";flex:1;height:1px;background:var(--line)}
+.d-ext{display:flex;gap:8px}
+.d-ext .btn{flex:1}
+.hist{list-style:none}
+.hist li{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
+.hist li:last-child{border-bottom:0}
+.h-ic{width:26px;height:26px;border-radius:8px;flex:none;display:flex;align-items:center;justify-content:center;margin-top:1px}
+.h-ic .ico{width:13px;height:13px}
+.h-ic--created{background:var(--blue-t);color:var(--blue2)}
+.h-ic--extend{background:var(--green-t);color:var(--green)}
+.h-ic--soon{background:var(--amber-t);color:var(--amber)}
+.h-ic--expired{background:var(--red-t);color:var(--red)}
+.h-ic--edit{background:rgba(139,141,255,.14);color:var(--violet)}
+.hist p{font-size:13px;font-weight:600;flex:1}
+.hist time{font:500 11px var(--mono);color:var(--mut);white-space:nowrap;margin-top:3px}
+
+/* ============ ТОСТЫ ============ */
+.toasts{position:fixed;right:18px;bottom:18px;z-index:120;display:flex;flex-direction:column;gap:10px;width:min(380px,calc(100vw - 24px))}
+.toast{display:flex;gap:11px;background:#14263F;border:1px solid var(--line2);border-left-width:3px;border-radius:12px;
+  padding:12px 12px 12px 14px;box-shadow:var(--sh);animation:tin .28s cubic-bezier(.22,.8,.3,1) both;align-items:flex-start}
+.toast.out{animation:tout .22s ease both}
+@keyframes tin{from{opacity:0;transform:translateX(24px)}}
+@keyframes tout{to{opacity:0;transform:translateX(24px)}}
+.toast .t-ic{width:18px;height:18px;flex:none;margin-top:1px}
+.toast--success{border-left-color:var(--green)} .toast--success .t-ic{color:var(--green)}
+.toast--warn{border-left-color:var(--amber)} .toast--warn .t-ic{color:var(--amber)}
+.toast--danger{border-left-color:var(--red)} .toast--danger .t-ic{color:var(--red)}
+.toast--info{border-left-color:var(--blue)} .toast--info .t-ic{color:var(--blue2)}
+.t-body{flex:1;min-width:0}
+.t-title{font-size:13.5px;font-weight:800}
+.t-msg{font-size:12.5px;color:var(--text2);margin-top:2px;line-height:1.45}
+.t-act{margin-top:8px}
+.t-x{border:0;background:none;color:var(--mut);cursor:pointer;width:24px;height:24px;border-radius:7px;flex:none;display:flex;align-items:center;justify-content:center}
+.t-x:hover{background:var(--panel2);color:var(--text)}
+.t-x .ico{width:13px;height:13px}
+
+/* ============ ФУТЕР ============ */
+footer{border-top:1px solid var(--line);margin-top:36px;padding:22px 0 8px;display:flex;align-items:center;gap:12px 22px;flex-wrap:wrap;color:var(--mut);font-size:12.5px}
+footer .f-brand{font:400 12px var(--disp);letter-spacing:1.5px;color:var(--text2)}
+footer .sp{flex:1}
+.f-link{border:0;background:none;color:var(--blue2);font-size:12.5px;font-weight:700;cursor:pointer;padding:0}
+.f-link:hover{text-decoration:underline}
+
+/* ============ АДАПТИВ ============ */
+@media (max-width:1020px){
+  .grid{display:flex;flex-direction:column}
+  .side{display:contents}
+  #addCard{order:1} #privates{order:2} #settingsCard{order:3}
+  .stats{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:760px){
+  .nav-links{display:none}
+  .perm-chip .pc-t{display:none}
+  .perm-chip{padding:7px 9px}
+  .wrap{padding-left:14px;padding-right:14px}
+  .strip .s-left{margin-left:0;width:100%;order:5}
+}
+@media (max-width:640px){
+  .rec{grid-template-columns:auto auto 1fr;grid-template-areas:"chk av main" "acts acts cd";row-gap:10px}
+  .rec>.r-chk{grid-area:chk}.rec>.grip{grid-area:chk;display:none}
+  .rec>.avatar{grid-area:av}.rec>.rec-main{grid-area:main}
+  .rec>.acts{grid-area:acts}.rec>.cd-block{grid-area:cd;justify-self:end}
+  .nick{max-width:150px}
+  #sortSel{width:100%}
+  .sel-all{margin-left:0}
+  .toasts{right:12px;left:12px;bottom:12px;width:auto}
+  .bell-panel{right:8px}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  html{scroll-behavior:auto}
+}
+</style>
+</head>
+<body>
+
+<!-- НАВБАР -->
+<nav class="nav">
+  <div class="nav-in">
+    <a class="brand" href="#panel" aria-label="PrivatWatch — на главную">
+      <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true">
+        <path d="M12 22s8-3.5 8-10V5l-8-3-8 3v7c0 6.5 8 10 8 10z" fill="rgba(78,143,255,.15)" stroke="#4E8FFF" stroke-width="1.6" stroke-linejoin="round"/>
+        <circle cx="12" cy="11" r="4.2" stroke="#FFB454" stroke-width="1.6" fill="none"/>
+        <path d="M12 8.8V11l1.8 1.2" stroke="#FFB454" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+      </svg>
+      <span class="brand-t"><b>PRIVAT&nbsp;WATCH</b><span>таймер приватов</span></span>
+    </a>
+    <div class="nav-links">
+      <a class="nav-link on" href="#panel" data-spy="panel">Панель</a>
+      <a class="nav-link" href="#privates" data-spy="privates">Приваты</a>
+      <a class="nav-link" href="#settingsCard" data-spy="settingsCard">Настройки</a>
+    </div>
+    <div class="nav-right">
+      <button class="perm-chip p-ask" id="navPerm" type="button"><span class="dot"></span><span class="pc-t">Уведомления</span></button>
+      <button class="btn btn-ghost btn-icon" id="navSound" type="button" aria-label="Звук уведомлений" title="Звук уведомлений"><i class="ico" data-icon="vol"></i></button>
+      <span class="bell-wrap">
+        <button class="btn btn-ghost btn-icon" id="navBell" type="button" aria-label="Уведомления" aria-expanded="false" title="Центр уведомлений"><i class="ico" data-icon="bell"></i></button>
+        <span class="badge" id="bellBadge" hidden>0</span>
+      </span>
+    </div>
+  </div>
+</nav>
+
+<main class="wrap">
+  <!-- ПАНЕЛЬ -->
+  <section id="panel" class="hero">
+    <h1 class="reveal" style="--i:0">Ни один приват не истечёт <em>незаметно</em></h1>
+    <p class="reveal" style="--i:1">Введите никнейм и срок купленного доступа — 7 или 30 дней. Таймер считает остаток и заранее пришлёт уведомление, чтобы клиент успел продлить.</p>
+  </section>
+  <div class="stats">
+    <div class="stat stat--a reveal" style="--i:2"><span class="s-ic"><i class="ico" data-icon="check"></i></span><span class="s-l">Активные</span><b id="stActive">0</b><small>срок идёт</small></div>
+    <div class="stat stat--s reveal" style="--i:3"><span class="s-ic"><i class="ico" data-icon="clock"></i></span><span class="s-l">Истекают</span><b id="stSoon">0</b><small id="stSoonCap">порог: 24 ч</small></div>
+    <div class="stat stat--e reveal" style="--i:4"><span class="s-ic"><i class="ico" data-icon="warn"></i></span><span class="s-l">Истекли</span><b id="stExpired">0</b><small>нужно продление</small></div>
+    <div class="stat stat--t reveal" style="--i:5"><span class="s-ic"><i class="ico" data-icon="shield"></i></span><span class="s-l">Всего</span><b id="stTotal">0</b><small>записей в базе</small></div>
+  </div>
+  <div class="strip reveal" id="nextStrip" style="--i:6" hidden></div>
+
+  <div class="grid">
+    <div class="side">
+      <!-- ФОРМА -->
+      <section class="card reveal" id="addCard" style="--i:7">
+        <h2><i class="ico" data-icon="plus"></i>Новый приват</h2>
+        <form id="addForm" novalidate>
+          <div class="field">
+            <label for="nickInput">Никнейм</label>
+            <input type="text" id="nickInput" maxlength="32" placeholder="например, ShadowFox" autocomplete="off">
+            <div class="err-msg" id="nickErr" hidden>Минимум 2 символа</div>
+          </div>
+          <div class="field">
+            <label>Срок доступа</label>
+            <div class="seg" id="termSeg">
+              <button type="button" class="seg-btn on" data-days="7">7 дней</button>
+              <button type="button" class="seg-btn" data-days="30">30 дней</button>
+              <button type="button" class="seg-btn" data-days="custom">Свой</button>
+            </div>
+            <div class="step" id="customWrap" hidden>
+              <button type="button" class="btn btn-ghost btn-icon sm" id="daysMinus" aria-label="Меньше дней"><i class="ico" data-icon="minus"></i></button>
+              <input type="number" id="daysInput" min="1" max="365" value="14" aria-label="Количество дней">
+              <button type="button" class="btn btn-ghost btn-icon sm" id="daysPlus" aria-label="Больше дней"><i class="ico" data-icon="plus"></i></button>
+              <small>дней (1–365)</small>
+            </div>
+          </div>
+          <div class="field">
+            <label>Начало срока</label>
+            <label class="check-row"><input type="checkbox" id="startNow" checked>Начать сейчас</label>
+            <div id="startWrap" hidden><input type="datetime-local" id="startInput" aria-label="Дата и время начала"></div>
+          </div>
+          <div class="field">
+            <label for="noteInput">Заметка <span style="color:var(--mut);font-weight:600">(необязательно)</span></label>
+            <textarea id="noteInput" rows="2" maxlength="140" placeholder="оплата, тариф, контакт…"></textarea>
+          </div>
+          <button type="submit" class="btn btn-pri btn-block"><i class="ico" data-icon="plus"></i>Добавить приват</button>
+        </form>
+      </section>
+
+      <!-- НАСТРОЙКИ -->
+      <section class="card reveal" id="settingsCard" style="--i:8">
+        <h2><i class="ico" data-icon="sliders"></i>Настройки уведомлений</h2>
+        <div class="set-row">
+          <span class="sr-t">Напоминать до истечения за</span>
+          <span class="sel-wrap"><select id="thresholdSel" aria-label="Порог напоминания">
+            <option value="1">1 час</option><option value="3">3 часа</option><option value="6">6 часов</option>
+            <option value="12">12 часов</option><option value="24" selected>24 часа</option>
+            <option value="48">2 дня</option><option value="72">3 дня</option>
+          </select><i class="ico" data-icon="chev"></i></span>
+        </div>
+        <div class="set-row">
+          <label class="switch"><input type="checkbox" class="sw-in" id="soundTgl" checked><span class="sw-track"></span><span class="sw-lbl">Звук уведомлений</span></label>
+        </div>
+        <div class="set-row">
+          <label class="switch"><input type="checkbox" class="sw-in" id="sysTgl" checked><span class="sw-track"></span><span class="sw-lbl">Системные уведомления</span></label>
+        </div>
+        <div class="perm-line">
+          <button type="button" class="btn btn-ghost btn-sm" id="permBtn"><i class="ico" data-icon="bell"></i><span id="permBtnTxt">Разрешить уведомления</span></button>
+          <span id="permHint">Браузер покажет уведомление, даже если вкладка свёрнута.</span>
+        </div>
+        <div class="set-actions">
+          <button type="button" class="btn btn-ghost btn-sm btn-block" id="testBtn"><i class="ico" data-icon="zap"></i>Тест уведомления</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="exportBtn"><i class="ico" data-icon="download"></i>Экспорт</button>
+          <button type="button" class="btn btn-ghost btn-sm" id="importBtn"><i class="ico" data-icon="upload"></i>Импорт</button>
+          <button type="button" class="btn btn-red btn-sm btn-block" id="clearBtn"><i class="ico" data-icon="trash"></i>Очистить всё</button>
+        </div>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+        <p class="hint set-note">Проверка сроков — каждые 15 секунд, пока вкладка открыта. Пропущенные напоминания появятся сразу при следующем открытии. Данные хранятся только в вашем браузере.</p>
+      </section>
+    </div>
+
+    <!-- СПИСОК -->
+    <section id="privates">
+      <div class="list-head reveal" style="--i:7">
+        <h2><i class="ico" data-icon="clock"></i>Список приватов</h2><span class="count-tag" id="listCount">0</span>
+      </div>
+      <div class="toolbar reveal" style="--i:8">
+        <div class="tb-row">
+          <span class="search-wrap">
+            <i class="ico" data-icon="search"></i>
+            <input type="text" id="searchInput" maxlength="60" placeholder="Поиск по нику или заметке…" autocomplete="off">
+            <kbd>/</kbd>
+            <button type="button" class="s-clear" id="searchClear" aria-label="Очистить поиск"><i class="ico" data-icon="x"></i></button>
+          </span>
+          <span class="sel-wrap"><select id="sortSel" aria-label="Сортировка">
+            <option value="expiryAsc">Сначала истекающие</option>
+            <option value="expiryDesc">Дальние сроки</option>
+            <option value="nickAsc">По нику А–Я</option>
+            <option value="createdDesc">Сначала новые</option>
+            <option value="manual">Мой порядок</option>
+          </select><i class="ico" data-icon="chev"></i></span>
+        </div>
+        <div class="tb-row">
+          <div class="chips" id="filterChips"></div>
+          <label class="sel-all"><input type="checkbox" id="selectAll">Выбрать все</label>
+        </div>
+        <div class="views-row" id="viewsRow">
+          <span class="views-lbl">Виды</span>
+          <span id="viewChips" style="display:contents"></span>
+          <button type="button" class="chip" id="saveViewBtn" title="Сохранить текущие поиск, фильтр и сортировку"><i class="ico" data-icon="plus" style="width:13px;height:13px"></i>Вид</button>
+          <div class="view-pop" id="viewPop" hidden>
+            <input type="text" id="viewNameInput" maxlength="24" placeholder="Название вида">
+            <button type="button" class="btn btn-pri btn-sm" id="viewSave">Сохранить</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="viewCancel">Отмена</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="bulk" id="bulkBar" hidden>
+        <b id="bulkCount">Выбрано: 0</b>
+        <button type="button" class="btn btn-ghost btn-xs ext" id="bulkExt7">+7 дней</button>
+        <button type="button" class="btn btn-ghost btn-xs ext" id="bulkExt30">+30 дней</button>
+        <button type="button" class="btn btn-red btn-xs" id="bulkDel"><i class="ico" data-icon="trash"></i>Удалить</button>
+        <span class="sp"></span>
+        <button type="button" class="btn btn-ghost btn-xs" id="bulkCancel">Снять выделение</button>
+      </div>
+      <div class="manual-hint" id="manualHint" hidden><i class="ico" data-icon="grip"></i>Ручной порядок: перетаскивайте карточки за ручку или двигайте стрелками — порядок сохраняется.</div>
+
+      <div class="list anim" id="list"></div>
+
+      <div class="empty" id="emptyAll" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-3.5 8-10V5l-8-3-8 3v7c0 6.5 8 10 8 10z"/><circle cx="12" cy="11" r="4"/><path d="M12 9v2l1.6 1.1"/></svg>
+        <b>Пока пусто</b>
+        <p>Добавьте первый приват — таймер запустится сразу, а перед концом срока придёт напоминание.</p>
+        <button type="button" class="btn btn-pri" id="emptyAddBtn"><i class="ico" data-icon="plus"></i>Добавить приват</button>
+      </div>
+      <div class="empty" id="emptyFiltered" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/></svg>
+        <b>Ничего не найдено</b>
+        <p>Под текущий поиск и фильтр не попала ни одна запись.</p>
+        <button type="button" class="btn btn-ghost" id="emptyResetBtn">Сбросить фильтры</button>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <span class="f-brand">PRIVAT WATCH</span>
+    <span>данные хранятся локально в вашем браузере</span>
+    <span>·</span><span>проверка каждые 15 секунд</span>
+    <span class="sp"></span>
+    <button type="button" class="f-link" id="footExport">Экспорт JSON</button>
+    <button type="button" class="f-link" id="footImport">Импорт JSON</button>
+  </footer>
+</main>
+
+<!-- ПАНЕЛЬ УВЕДОМЛЕНИЙ -->
+<div class="bell-panel" id="bellPanel" hidden>
+  <div class="bp-head">
+    <b>Уведомления</b>
+    <button type="button" id="markAllBtn">Прочитать все</button>
+    <button type="button" id="clearNotifsBtn">Очистить</button>
+  </div>
+  <div class="ntf-list" id="notifList"></div>
+  <div class="bp-empty" id="notifEmpty"><i class="ico" data-icon="bell"></i>Уведомлений пока нет — сервис предупредит, когда срок будет подходить к концу.</div>
+</div>
+
+<!-- ДРАВЕР -->
+<div class="scrim" id="drawerScrim"></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Детали привата"></aside>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<noscript><p style="padding:90px 20px;text-align:center">Для работы PrivatWatch нужен включённый JavaScript.</p></noscript>
+
+<script>
+'use strict';
+/* ================= УТИЛИТЫ ================= */
+const DAY = 864e5, H = 36e5, KEY = 'privatwatch.v1';
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const pad = n => String(n).padStart(2, '0');
+const clone = o => (typeof structuredClone === 'function') ? structuredClone(o) : JSON.parse(JSON.stringify(o));
+const plural = (n, f) => { n = Math.abs(n) % 100; const d = n % 10; if (n > 10 && n < 20) return f[2]; if (d > 1 && d < 5) return f[1]; if (d === 1) return f[0]; return f[2]; };
+
+function fmtDate(ts){
+  const d = new Date(ts), now = new Date();
+  const opt = { day:'numeric', month:'short' };
+  if (d.getFullYear() !== now.getFullYear()) opt.year = 'numeric';
+  return d.toLocaleDateString('ru-RU', opt).replace('.', '') + ', ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+}
+function clockPart(ms){ const h = Math.floor(ms / H) % 24, m = Math.floor(ms / 6e4) % 60, s = Math.floor(ms / 1e3) % 60; return pad(h) + ':' + pad(m) + ':' + pad(s); }
+function fmtLeft(ms){ const d = Math.floor(ms / DAY); return (d > 0 ? d + 'д ' : '') + clockPart(ms); }
+function fmtAgo(ms){
+  const d = Math.floor(ms / DAY), h = Math.floor(ms / H) % 24, m = Math.floor(ms / 6e4) % 60;
+  if (d > 0) return d + 'д ' + h + 'ч'; if (h > 0) return h + 'ч ' + m + 'м'; if (m > 0) return m + 'м'; return 'меньше минуты';
+}
+function fmtShort(ms){ const d = Math.floor(ms / DAY), h = Math.floor(ms / H) % 24, m = Math.floor(ms / 6e4) % 60; if (d > 0) return d + 'д ' + h + 'ч'; if (h > 0) return h + 'ч ' + m + 'м'; return Math.max(1, m) + ' мин'; }
+function timeAgo(ts){
+  const s = Math.floor((Date.now() - ts) / 1e3);
+  if (s < 60) return 'только что'; if (s < 3600) return Math.floor(s / 60) + ' мин назад';
+  if (s < 86400) return Math.floor(s / 3600) + ' ч назад'; return Math.floor(s / 86400) + ' дн назад';
+}
+function toLocalInput(ts){ const d = new Date(ts); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+
+/* ================= ИКОНКИ ================= */
+const I = {
+  bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  vol:'<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.8 5.2a9 9 0 0 1 0 13.6"/>',
+  volx:'<path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/>',
+  search:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.35-4.35"/>',
+  x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  plus:'<path d="M12 5v14"/><path d="M5 12h14"/>',
+  minus:'<path d="M5 12h14"/>',
+  pencil:'<path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
+  trash:'<path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M10 11v6"/><path d="M14 11v6"/>',
+  grip:'<circle cx="9" cy="6" r="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="6" r="1.6" fill="currentColor" stroke="none"/><circle cx="9" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="9" cy="18" r="1.6" fill="currentColor" stroke="none"/><circle cx="15" cy="18" r="1.6" fill="currentColor" stroke="none"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  shield:'<path d="M12 22s8-3.5 8-10V5l-8-3-8 3v7c0 6.5 8 10 8 10z"/>',
+  check:'<path d="M20 6 9 17l-5-5"/>',
+  chev:'<path d="m6 9 6 6 6-6"/>',
+  download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/>',
+  upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/>',
+  warn:'<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+  arrUp:'<path d="M12 19V5"/><path d="m5 12 7-7 7 7"/>',
+  arrDown:'<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
+  undo:'<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/>',
+  calendar:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/>',
+  zap:'<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
+  sliders:'<path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M1 14h6"/><path d="M9 8h6"/><path d="M17 16h6"/>'
+};
+const icon = n => '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (I[n] || I.info) + '</svg>';
+
+/* ================= СОСТОЯНИЕ ================= */
+const defaults = () => ({ thresholdH: 24, sound: true, sysNotif: true });
+function normalizeRec(r){
+  return {
+    id: r.id || uid(), nick: String(r.nick || '???').slice(0, 32),
+    days: clamp(parseInt(r.days) || 7, 1, 365), start: +r.start || Date.now(),
+    note: String(r.note || '').slice(0, 140), created: +r.created || Date.now(),
+    notified: { soon: !!(r.notified && r.notified.soon), expired: !!(r.notified && r.notified.expired) },
+    history: Array.isArray(r.history) ? r.history.slice(0, 24) : []
+  };
+}
+function seed(){
+  const now = Date.now();
+  const mk = (nick, days, ago, note, nf) => {
+    const r = normalizeRec({ nick, days, start: now - ago, note, created: now - ago, notified: nf });
+    r.history.push({ t: now - ago, type: 'created', text: 'Приват создан · ' + days + 'д' });
+    return r;
+  };
+  const records = [
+    mk('ShadowFox',   30, 29 * DAY + 18 * H, 'Постоянный клиент · оплата СБП', { soon:false, expired:false }),
+    mk('Kirill_2007',  7,  5 * DAY + 3 * H, '', { soon:false, expired:false }),
+    mk('xNightmare',  30, 12 * DAY, 'Тариф VIP', { soon:false, expired:false }),
+    mk('Lucky_Stroke', 7,  6 * DAY + 20 * H, '', { soon:true, expired:false }),
+    mk('Danya_YT',    30,  3 * DAY, 'Пришёл по рекомендации', { soon:false, expired:false }),
+    mk('ProstoMax',    7,  8 * DAY, '', { soon:true, expired:true }),
+    mk('OldWolf',     30, 45 * DAY, 'Давно не выходил на связь', { soon:true, expired:true })
+  ];
+  records[3].history.push({ t: now - 2 * H, type: 'soon', text: 'Отправлено напоминание' });
+  records[5].history.push({ t: now - DAY, type: 'expired', text: 'Срок истёк' });
+  return {
+    records,
+    notifs: [
+      { id: uid(), t: now - 2 * H, type: 'soon', recId: records[3].id, title: 'Скоро истекает приват', body: 'Lucky_Stroke — осталось меньше 4 часов', read: false },
+      { id: uid(), t: now - DAY, type: 'expired', recId: records[5].id, title: 'Приват истёк', body: 'ProstoMax — срок доступа истёк', read: true }
+    ],
+    settings: defaults(),
+    views: [{ id: uid(), name: 'Горящие', q: '', filter: 'soon', sort: 'expiryAsc' }],
+    prefs: { filter: 'all', sort: 'expiryAsc' },
+    seeded: true
+  };
+}
+function load(){
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return null;
+    const d = JSON.parse(raw);
+    if (!d || !Array.isArray(d.records)) return null;
+    d.records = d.records.map(normalizeRec);
+    d.notifs = Array.isArray(d.notifs) ? d.notifs.slice(0, 60) : [];
+    d.views = Array.isArray(d.views) ? d.views.slice(0, 8) : [];
+    d.settings = Object.assign(defaults(), d.settings || {});
+    d.prefs = Object.assign({ filter: 'all', sort: 'expiryAsc' }, d.prefs || {});
+    return d;
+  } catch (e) { return null; }
+}
+let state = load() || seed();
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} }
+
+const expiry = r => r.start + r.days * DAY;
+const remaining = r => expiry(r) - Date.now();
+const thrMs = () => state.settings.thresholdH * H;
+function statusOf(r){ const rem = remaining(r); return rem <= 0 ? 'expired' : (rem <= thrMs() ? 'soon' : 'active'); }
+const findRec = id => state.records.find(r => r.id === id);
+const ST_LABEL = { active: 'Активен', soon: 'Истекает', expired: 'Истёк' };
+const ST_COLOR = { active: 'var(--blue)', soon: 'var(--amber)', expired: 'var(--red)' };
+const AV = ['#4E8FFF', '#43C6DB', '#8B8DFF', '#5E8AD6', '#3FBFAE'];
+function avColor(nick){ let h = 0; for (const c of nick) h = (h * 31 + c.charCodeAt(0)) >>> 0; return AV[h % AV.length]; }
+
+/* runtime */
+let selection = new Set(), drawerId = null, panelOpen = false, viewPopOpen = false;
+let lastSig = '', lastUnread = -1, dragId = null, tickN = 0, audioCtx = null, focusReturn = null, LOGO_URI = '';
+let formDays = 7, searchTimer = null;
+
+/* ================= DOM ================= */
+const el = {};
+['favicon','navPerm','navSound','navBell','bellBadge','stActive','stSoon','stExpired','stTotal','stSoonCap','nextStrip',
+ 'addForm','nickInput','nickErr','termSeg','customWrap','daysInput','daysMinus','daysPlus','startNow','startWrap','startInput','noteInput',
+ 'thresholdSel','soundTgl','sysTgl','permBtn','permBtnTxt','permHint','testBtn','exportBtn','importBtn','importFile','clearBtn',
+ 'searchInput','searchClear','sortSel','filterChips','viewChips','saveViewBtn','viewPop','viewNameInput','viewSave','viewCancel',
+ 'selectAll','bulkBar','bulkCount','bulkExt7','bulkExt30','bulkDel','bulkCancel','manualHint','list','listCount',
+ 'emptyAll','emptyFiltered','emptyAddBtn','emptyResetBtn','bellPanel','notifList','notifEmpty','markAllBtn','clearNotifsBtn',
+ 'drawer','drawerScrim','toasts','addCard','footExport','footImport','settingsCard'
+].forEach(id => el[id] = $(id));
+
+/* ================= ЗВУК ================= */
+function unlockAudio(){
+  try {
+    audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  } catch (e) {}
+}
+function chime(){
+  if (!state.settings.sound) return;
+  try {
+    unlockAudio(); if (!audioCtx) return;
+    const t = audioCtx.currentTime;
+    [[659.25, 0], [880, 0.13]].forEach(([f, d]) => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t + d);
+      g.gain.exponentialRampToValueAtTime(0.09, t + d + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.5);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t + d); o.stop(t + d + 0.55);
+    });
+  } catch (e) {}
+}
+
+/* ================= ТОСТЫ ================= */
+function toast(o){
+  const box = el.toasts;
+  while (box.children.length >= 4) box.firstChild.remove();
+  const t = document.createElement('div');
+  t.className = 'toast toast--' + (o.type || 'info');
+  const ic = { success: 'check', warn: 'clock', danger: 'warn', info: 'info' }[o.type || 'info'];
+  t.innerHTML = '<span class="t-ic">' + icon(ic) + '</span><div class="t-body"><div class="t-title"></div><div class="t-msg"></div></div><button type="button" class="t-x" aria-label="Закрыть">' + icon('x') + '</button>';
+  t.querySelector('.t-title').textContent = o.title || '';
+  const msg = t.querySelector('.t-msg');
+  if (o.msg) msg.textContent = o.msg; else msg.remove();
+  if (o.action) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn btn-ghost btn-xs t-act'; b.textContent = o.action.label;
+    b.addEventListener('click', () => { kill(); o.action.fn(); });
+    t.querySelector('.t-body').appendChild(b);
+  }
+  let timer = setTimeout(kill, o.dur || (o.action ? 7000 : 4500));
+  function kill(){ clearTimeout(timer); if (!t.parentNode) return; t.classList.add('out'); setTimeout(() => t.remove(), 220); }
+  t.querySelector('.t-x').addEventListener('click', kill);
+  t.addEventListener('mouseenter', () => clearTimeout(timer));
+  t.addEventListener('mouseleave', () => { clearTimeout(timer); timer = setTimeout(kill, 2500); });
+  box.appendChild(t);
+}
+
+/* ================= УВЕДОМЛЕНИЯ ================= */
+function pushHist(r, type, text){ r.history.push({ t: Date.now(), type, text }); if (r.history.length > 24) r.history = r.history.slice(-24); }
+function resetFlags(r){
+  const rem = remaining(r);
+  r.notified.expired = rem <= 0 ? r.notified.expired : false;
+  r.notified.soon = (rem > 0 && rem <= thrMs()) ? r.notified.soon : false;
+}
+function sysNotify(entry, force){
+  try {
+    if (!('Notification' in window) || Notification.permission !== 'granted' || !state.settings.sysNotif) return;
+    if (!document.hidden && !force) return;
+    const n = new Notification(entry.title, { body: entry.body, tag: (entry.recId || 'x') + entry.type, icon: LOGO_URI });
+    n.onclick = () => { window.focus(); if (entry.recId && findRec(entry.recId)) openDrawer(entry.recId); n.close(); };
+  } catch (e) {}
+}
+function pushNotif(type, r, opts){
+  opts = opts || {};
+  const titles = { soon: 'Скоро истекает приват', expired: 'Приват истёк', test: 'Тестовое уведомление', info: 'PrivatWatch' };
+  let body;
+  if (type === 'soon') body = r.nick + ' — осталось ' + fmtShort(remaining(r));
+  else if (type === 'expired') body = r.nick + ' — срок доступа истёк';
+  else body = opts.body || 'Так выглядит напоминание. Всё работает.';
+  const entry = { id: uid(), t: Date.now(), type, recId: r ? r.id : null, title: titles[type], body, read: false };
+  state.notifs.unshift(entry);
+  if (state.notifs.length > 60) state.notifs.length = 60;
+  const tType = { soon: 'warn', expired: 'danger', test: 'info', info: 'info' }[type];
+  const tst = { type: tType, title: entry.title, msg: body };
+  if (r && (type === 'soon' || type === 'expired')) {
+    tst.action = { label: 'Продлить +7', fn: () => {
+      const rec = findRec(r.id);
+      if (!rec) { toast({ type: 'info', title: 'Запись уже удалена' }); return; }
+      extendRec(rec, 7); save(); renderAll();
+      if (drawerId === rec.id) refreshDrawer();
+      toast({ type: 'success', title: 'Срок продлён', msg: rec.nick + ' — до ' + fmtDate(expiry(rec)) });
+    }};
+  }
+  toast(tst);
+  sysNotify(entry, !!opts.force);
+  chime();
+  el.bellBadge.classList.remove('pop'); void el.bellBadge.offsetWidth; el.bellBadge.classList.add('pop');
+}
+function checkNotifs(){
+  let fired = false;
+  const thr = thrMs();
+  for (const r of state.records) {
+    const rem = remaining(r);
+    if (rem <= 0 && !r.notified.expired) {
+      r.notified.expired = true; r.notified.soon = true;
+      pushHist(r, 'expired', 'Срок истёк');
+      pushNotif('expired', r); fired = true;
+    } else if (rem > 0 && rem <= thr && !r.notified.soon) {
+      r.notified.soon = true;
+      pushHist(r, 'soon', 'Отправлено напоминание');
+      pushNotif('soon', r); fired = true;
+    }
+  }
+  if (fired) { save(); renderAll(); if (panelOpen) renderNotifs(); }
+}
+function unreadCount(){ return state.notifs.filter(n => !n.read).length; }
+function renderBadge(){
+  const n = unreadCount();
+  el.bellBadge.hidden = n === 0;
+  el.bellBadge.textContent = n > 9 ? '9+' : n;
+  document.title = (n > 0 ? '(' + n + ') ' : '') + 'PrivatWatch — таймер приватов';
+  el.navBell.title = n > 0 ? 'Уведомления: ' + n + ' непрочитанных' : 'Центр уведомлений';
+  if (n !== lastUnread) { lastUnread = n; drawFavicon(n); }
+}
+function renderNotifs(){
+  const list = state.notifs;
+  el.notifEmpty.hidden = list.length > 0;
+  el.markAllBtn.disabled = unreadCount() === 0;
+  el.clearNotifsBtn.disabled = list.length === 0;
+  el.notifList.innerHTML = list.map(n => {
+    const ic = n.type === 'soon' ? 'bell' : n.type === 'expired' ? 'warn' : 'info';
+    return '<button type="button" class="ntf' + (n.read ? ' read' : '') + '" data-nid="' + n.id + '">' +
+      '<span class="ntf-ic ntf-ic--' + n.type + '">' + icon(ic) + '</span>' +
+      '<span class="ntf-main"><span class="ntf-title">' + esc(n.title) + '</span>' +
+      '<span class="ntf-body">' + esc(n.body) + '</span>' +
+      '<span class="ntf-time">' + timeAgo(n.t) + '</span></span><i class="ntf-dot"></i></button>';
+  }).join('');
+}
+function toggleBell(open){
+  panelOpen = open === undefined ? !panelOpen : open;
+  el.bellPanel.hidden = !panelOpen;
+  el.navBell.setAttribute('aria-expanded', panelOpen);
+  if (panelOpen) renderNotifs();
+}
+
+/* ================= FAVICON / ЛОГО ================= */
+function rr(ctx, x, y, w, h, r){ ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+function makeLogo(){
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const x = c.getContext('2d');
+  rr(x, 6, 6, 116, 116, 26); x.fillStyle = '#12213A'; x.fill(); x.lineWidth = 7; x.strokeStyle = '#4E8FFF'; x.stroke();
+  x.fillStyle = '#7FB0FF'; x.font = '700 72px Manrope, Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('P', 60, 66);
+  x.beginPath(); x.arc(94, 94, 20, 0, 7); x.fillStyle = '#FFB454'; x.fill();
+  x.strokeStyle = '#12213A'; x.lineWidth = 5; x.lineCap = 'round';
+  x.beginPath(); x.moveTo(94, 94); x.lineTo(94, 83); x.moveTo(94, 94); x.lineTo(102, 98); x.stroke();
+  LOGO_URI = c.toDataURL('image/png');
+}
+function drawFavicon(count){
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d');
+  rr(x, 3, 3, 58, 58, 13); x.fillStyle = '#12213A'; x.fill(); x.lineWidth = 3.5; x.strokeStyle = '#4E8FFF'; x.stroke();
+  x.fillStyle = '#7FB0FF'; x.font = '700 36px Manrope, Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('P', 30, 34);
+  if (count > 0) {
+    x.beginPath(); x.arc(49, 15, 14, 0, 7); x.fillStyle = '#FF6577'; x.fill();
+    x.fillStyle = '#fff'; x.font = '700 16px Manrope, Arial'; x.fillText(count > 9 ? '9' : String(count), 49, 16);
+  }
+  el.favicon.href = c.toDataURL('image/png');
+}
+
+/* ================= РЕНДЕР: СТАТИСТИКА / СТРОКА ================= */
+function renderStats(){
+  const c = { active: 0, soon: 0, expired: 0 };
+  state.records.forEach(r => c[statusOf(r)]++);
+  el.stActive.textContent = c.active; el.stSoon.textContent = c.soon;
+  el.stExpired.textContent = c.expired; el.stTotal.textContent = state.records.length;
+  el.stSoonCap.textContent = 'порог: ' + (state.settings.thresholdH >= 24 ? (state.settings.thresholdH / 24) + ' дн' : state.settings.thresholdH + ' ч');
+  el.listCount.textContent = state.records.length;
+}
+function nearestRec(){
+  let best = null;
+  for (const r of state.records) { const rem = remaining(r); if (rem > 0 && (!best || rem < remaining(best))) best = r; }
+  return best;
+}
+function renderNext(){
+  const s = el.nextStrip;
+  if (state.records.length === 0) { s.hidden = true; s.innerHTML = ''; return; }
+  const near = nearestRec();
+  s.hidden = false;
+  if (near) {
+    const st = statusOf(near);
+    s.className = 'strip reveal ' + (st === 'soon' ? 'strip--soon' : 'strip--ok');
+    s.innerHTML = icon('clock') +
+      '<span class="s-label">Ближайшее истечение</span>' +
+      '<button type="button" class="s-nick" data-next="open" data-id="' + near.id + '">' + esc(near.nick) + '</button>' +
+      '<span class="s-left" id="nextLeft">' + fmtLeft(remaining(near)) + '</span>' +
+      '<button type="button" class="btn btn-pri btn-sm" data-next="ext" data-id="' + near.id + '">' + icon('zap') + '+7 дней</button>';
+  } else {
+    const n = state.records.length;
+    s.className = 'strip reveal strip--dead';
+    s.innerHTML = icon('warn') +
+      '<span class="s-label">Все приваты истекли</span>' +
+      '<span class="s-left">' + n + ' ' + plural(n, ['запись', 'записи', 'записей']) + ' без доступа</span>' +
+      '<button type="button" class="btn btn-pri btn-sm" data-next="extAll">' + icon('zap') + 'Продлить все +7</button>';
+  }
+}
+
+/* ================= РЕНДЕР: ФИЛЬТРЫ / ВИДЫ ================= */
+function renderChips(){
+  const c = { all: state.records.length, active: 0, soon: 0, expired: 0 };
+  state.records.forEach(r => c[statusOf(r)]++);
+  const L = { all: 'Все', active: 'Активные', soon: 'Истекают', expired: 'Истекшие' };
+  el.filterChips.innerHTML = Object.keys(L).map(k =>
+    '<button type="button" class="chip' + (state.prefs.filter === k ? ' on' : '') + '" data-filter="' + k + '">' + L[k] + '<span>' + c[k] + '</span></button>'
+  ).join('');
+}
+function viewMatches(v){ return v.q === el.searchInput.value.trim() && v.filter === state.prefs.filter && v.sort === state.prefs.sort; }
+function renderViews(){
+  el.viewChips.innerHTML = state.views.map(v =>
+    '<span class="vchip' + (viewMatches(v) ? ' on' : '') + '" data-vid="' + v.id + '" title="Поиск: «' + esc(v.q || '—') + '» · фильтр · сортировка">' + esc(v.name) +
+    '<button type="button" data-vdel="' + v.id + '" aria-label="Удалить вид">' + icon('x') + '</button></span>'
+  ).join('');
+}
+
+/* ================= РЕНДЕР: СПИСОК ================= */
+function visibleRecords(){
+  const q = el.searchInput.value.trim().toLowerCase();
+  const f = state.prefs.filter, now = Date.now();
+  let arr = state.records.filter(r =>
+    (f === 'all' || statusOf(r) === f) &&
+    (!q || r.nick.toLowerCase().includes(q) || (r.note || '').toLowerCase().includes(q))
+  );
+  const s = state.prefs.sort;
+  if (s === 'expiryAsc') arr.sort((a, b) => {
+    const ea = expiry(a), eb = expiry(b), xa = ea <= now, xb = eb <= now;
+    if (xa !== xb) return xa ? 1 : -1;
+    return xa ? eb - ea : ea - eb;
+  });
+  else if (s === 'expiryDesc') arr.sort((a, b) => remaining(b) - remaining(a));
+  else if (s === 'nickAsc') arr.sort((a, b) => a.nick.localeCompare(b.nick, 'ru'));
+  else if (s === 'createdDesc') arr.sort((a, b) => b.created - a.created);
+  return arr;
+}
+function hl(text, q){
+  if (!q) return esc(text);
+  const i = text.toLowerCase().indexOf(q.toLowerCase());
+  if (i < 0) return esc(text);
+  return esc(text.slice(0, i)) + '<mark>' + esc(text.slice(i, i + q.length)) + '</mark>' + esc(text.slice(i + q.length));
+}
+function cardHTML(r, idx){
+  const st = statusOf(r), rem = remaining(r), q = el.searchInput.value.trim();
+  const pct = clamp(rem / (r.days * DAY) * 100, 0, 100);
+  const col = avColor(r.nick), manual = state.prefs.sort === 'manual';
+  const cdText = st === 'expired' ? fmtAgo(-rem) : fmtLeft(rem);
+  return '<article class="rec rec--' + st + (selection.has(r.id) ? ' selected' : '') + '" data-id="' + r.id + '" style="--i:' + (idx % 8) + '">' +
+    (manual ? '<span class="grip" draggable="true" title="Перетащить">' + icon('grip') + '</span>' : '') +
+    '<input type="checkbox" class="r-chk" data-check="' + r.id + '"' + (selection.has(r.id) ? ' checked' : '') + ' aria-label="Выбрать ' + esc(r.nick) + '">' +
+    '<span class="avatar" style="background:' + col + '22;color:' + col + '">' + esc(r.nick[0].toUpperCase()) + '</span>' +
+    '<button type="button" class="rec-main" data-act="open" title="Открыть детали">' +
+      '<span class="nick-line"><span class="nick">' + hl(r.nick, q) + '</span><span class="term">' + r.days + 'д</span><span class="pill pill--' + st + '">' + ST_LABEL[st] + '</span></span>' +
+      '<span class="dates">' + icon('calendar') + fmtDate(r.start) + ' → ' + fmtDate(expiry(r)) + '</span>' +
+    '</button>' +
+    '<span class="cd-block"><span class="cd" data-cd="' + r.id + '">' + cdText + '</span><br><span class="cd-l">' + (st === 'expired' ? 'истёк назад' : 'осталось') + '</span></span>' +
+    '<span class="acts">' +
+      (manual ? '<button type="button" class="btn btn-ghost btn-icon sm" data-act="up" aria-label="Выше" title="Переместить выше">' + icon('arrUp') + '</button><button type="button" class="btn btn-ghost btn-icon sm" data-act="down" aria-label="Ниже" title="Переместить ниже">' + icon('arrDown') + '</button>' : '') +
+      '<button type="button" class="btn btn-ghost btn-xs ext" data-act="ext7" title="Продлить на 7 дней">+7</button>' +
+      '<button type="button" class="btn btn-ghost btn-xs ext" data-act="ext30" title="Продлить на 30 дней">+30</button>' +
+      '<button type="button" class="btn btn-ghost btn-icon sm" data-act="open" aria-label="Редактировать" title="Детали и редактирование">' + icon('pencil') + '</button>' +
+      '<button type="button" class="btn btn-ghost btn-icon sm del" data-act="del" aria-label="Удалить" title="Удалить">' + icon('trash') + '</button>' +
+    '</span>' +
+    '<i class="rec-bar" data-bar="' + r.id + '" style="width:' + pct + '%"></i>' +
+  '</article>';
+}
+function renderBulk(){
+  const n = selection.size;
+  el.bulkBar.hidden = n === 0;
+  el.bulkCount.textContent = 'Выбрано: ' + n;
+}
+function renderList(){
+  for (const id of [...selection]) if (!findRec(id)) selection.delete(id);
+  const arr = visibleRecords();
+  el.list.innerHTML = arr.map(cardHTML).join('');
+  el.emptyAll.hidden = state.records.length !== 0;
+  el.emptyFiltered.hidden = !(state.records.length > 0 && arr.length === 0);
+  el.manualHint.hidden = !(state.prefs.sort === 'manual' && arr.length > 1);
+  const selVis = arr.filter(r => selection.has(r.id)).length;
+  el.selectAll.disabled = arr.length === 0;
+  el.selectAll.checked = arr.length > 0 && selVis === arr.length;
+  el.selectAll.indeterminate = selVis > 0 && selVis < arr.length;
+  renderBulk();
+}
+
+/* ================= ДРАВЕР ================= */
+function drawerHTML(r){
+  const st = statusOf(r), rem = remaining(r), col = avColor(r.nick);
+  const frac = clamp(rem / (r.days * DAY), 0, 1);
+  const C = 351.86;
+  const hist = r.history.slice(-12).reverse().map(h => {
+    const hic = { created: 'plus', extend: 'zap', soon: 'bell', expired: 'warn', edit: 'pencil' }[h.type] || 'info';
+    return '<li><span class="h-ic h-ic--' + h.type + '">' + icon(hic) + '</span><p>' + esc(h.text) + '</p><time>' + fmtDate(h.t) + '</time></li>';
+  }).join('') || '<li><p style="color:var(--mut)">Пока нет событий</p></li>';
+  const days = Math.max(0, Math.floor(rem / DAY));
+  return '<div class="d-head">' +
+    '<span class="avatar" style="background:' + col + '22;color:' + col + '">' + esc(r.nick[0].toUpperCase()) + '</span>' +
+    '<div class="d-title"><h3 class="drawer-title" tabindex="-1">' + esc(r.nick) + '</h3><span class="pill pill--' + st + '" id="dPill">' + ST_LABEL[st] + '</span></div>' +
+    '<button type="button" class="btn btn-ghost btn-icon" data-dact="close" aria-label="Закрыть">' + icon('x') + '</button></div>' +
+  '<div class="d-scroll">' +
+    '<div class="ring-wrap"><svg class="ring" viewBox="0 0 132 132"><circle class="ring-bg" cx="66" cy="66" r="56"/><circle class="ring-fg" id="dRingFg" cx="66" cy="66" r="56" transform="rotate(-90 66 66)" style="stroke:' + ST_COLOR[st] + ';stroke-dashoffset:' + (C * (1 - frac)) + '"/></svg>' +
+    '<div class="ring-c"><b id="dBig">' + (st === 'expired' ? '0' : days) + '</b><span id="dBigLbl">' + (st === 'expired' ? 'истёк' : plural(days, ['день', 'дня', 'дней'])) + '</span><em id="dTime">' + (st === 'expired' ? fmtAgo(-rem) : clockPart(rem)) + '</em></div></div>' +
+    '<p class="d-pct" id="dPct">' + (st === 'expired' ? 'срок закончился ' + fmtAgo(-rem) + ' назад' : 'осталось ' + Math.round(frac * 100) + '% срока') + '</p>' +
+    '<div class="d-dates"><div class="d-date"><span>Куплен</span><b>' + fmtDate(r.start) + '</b></div><div class="d-date"><span>Истекает</span><b>' + fmtDate(expiry(r)) + '</b></div></div>' +
+    '<div class="d-sec">Быстрое продление</div>' +
+    '<div class="d-ext"><button type="button" class="btn btn-ghost" data-dact="ext7">' + icon('zap') + '+7 дней</button><button type="button" class="btn btn-ghost" data-dact="ext30">' + icon('zap') + '+30 дней</button></div>' +
+    '<div class="d-sec">Редактирование</div>' +
+    '<form id="dForm" novalidate>' +
+      '<div class="field"><label for="dNick">Никнейм</label><input type="text" id="dNick" maxlength="32" value="' + esc(r.nick) + '"></div>' +
+      '<div class="field"><label for="dNote">Заметка</label><textarea id="dNote" rows="2" maxlength="140">' + esc(r.note) + '</textarea></div>' +
+      '<div class="field"><label for="dStart">Начало срока</label><input type="datetime-local" id="dStart" value="' + toLocalInput(r.start) + '"></div>' +
+      '<div class="field"><label for="dDays">Срок, дней</label><div class="step" style="margin-top:0">' +
+        '<button type="button" class="btn btn-ghost btn-icon sm" data-dstep="-1" aria-label="Меньше">' + icon('minus') + '</button>' +
+        '<input type="number" id="dDays" min="1" max="365" value="' + r.days + '">' +
+        '<button type="button" class="btn btn-ghost btn-icon sm" data-dstep="1" aria-label="Больше">' + icon('plus') + '</button><small>1–365</small></div></div>' +
+      '<button type="submit" class="btn btn-pri btn-block">' + icon('check') + 'Сохранить изменения</button>' +
+    '</form>' +
+    '<div class="d-sec">История</div><ul class="hist">' + hist + '</ul>' +
+    '<div class="d-sec">Опасная зона</div>' +
+    '<button type="button" class="btn btn-red btn-block" data-dact="del">' + icon('trash') + 'Удалить приват</button>' +
+  '</div>';
+}
+function openDrawer(id){
+  const r = findRec(id); if (!r) return;
+  drawerId = id; focusReturn = document.activeElement;
+  el.drawer.innerHTML = drawerHTML(r);
+  el.drawer.classList.add('open'); el.drawerScrim.classList.add('show');
+  document.body.classList.add('lock');
+  toggleBell(false);
+  const h = el.drawer.querySelector('.drawer-title'); if (h) h.focus();
+}
+function refreshDrawer(){ const r = findRec(drawerId); if (r) el.drawer.innerHTML = drawerHTML(r); else closeDrawer(); }
+function closeDrawer(){
+  if (!drawerId && !el.drawer.classList.contains('open')) return;
+  drawerId = null;
+  el.drawer.classList.remove('open'); el.drawerScrim.classList.remove('show');
+  document.body.classList.remove('lock');
+  if (focusReturn && document.contains(focusReturn)) focusReturn.focus();
+  focusReturn = null;
+}
+function tickDrawer(){
+  if (!drawerId) return;
+  const r = findRec(drawerId); if (!r) { closeDrawer(); return; }
+  const st = statusOf(r), rem = remaining(r), C = 351.86;
+  const fg = $('dRingFg'), big = $('dBig'), lbl = $('dBigLbl'), tm = $('dTime'), pct = $('dPct'), pill = $('dPill');
+  if (!fg) return;
+  const frac = clamp(rem / (r.days * DAY), 0, 1);
+  fg.style.strokeDashoffset = C * (1 - frac);
+  fg.style.stroke = ST_COLOR[st];
+  const days = Math.max(0, Math.floor(rem / DAY));
+  big.textContent = st === 'expired' ? '0' : days;
+  lbl.textContent = st === 'expired' ? 'истёк' : plural(days, ['день', 'дня', 'дней']);
+  tm.textContent = st === 'expired' ? fmtAgo(-rem) : clockPart(rem);
+  pct.textContent = st === 'expired' ? 'срок закончился ' + fmtAgo(-rem) + ' назад' : 'осталось ' + Math.round(frac * 100) + '% срока';
+  pill.className = 'pill pill--' + st; pill.textContent = ST_LABEL[st];
+}
+
+/* ================= ОПЕРАЦИИ ================= */
+function extendRec(r, n){
+  if (expiry(r) > Date.now()) r.days = clamp(r.days + n, 1, 999);
+  else { r.start = Date.now(); r.days = n; }
+  resetFlags(r);
+  pushHist(r, 'extend', 'Продлён на +' + n + 'д');
+}
+function removeRecords(ids){
+  const snap = [];
+  ids.forEach(id => { const i = state.records.findIndex(r => r.id === id); if (i >= 0) snap.push({ r: state.records[i], i }); });
+  if (!snap.length) return;
+  snap.sort((a, b) => b.i - a.i).forEach(e => state.records.splice(e.i, 1));
+  ids.forEach(id => selection.delete(id));
+  if (drawerId && ids.includes(drawerId)) closeDrawer();
+  save(); renderAll();
+  const n = snap.length;
+  toast({ type: 'danger', title: n === 1 ? 'Приват удалён' : 'Удалено: ' + n + ' ' + plural(n, ['приват', 'привата', 'приватов']),
+    msg: n === 1 ? snap[0].r.nick : 'Записи убраны из списка',
+    action: { label: 'Отменить', fn: () => {
+      snap.sort((a, b) => a.i - b.i).forEach(e => state.records.splice(clamp(e.i, 0, state.records.length), 0, e.r));
+      save(); renderAll(); toast({ type: 'success', title: 'Восстановлено' });
+    }}
+  });
+}
+function applyVisibleOrder(ids){
+  const set = new Set(ids), pos = [];
+  state.records.forEach((r, i) => { if (set.has(r.id)) pos.push(i); });
+  const map = new Map(state.records.map(r => [r.id, r]));
+  pos.forEach((p, k) => { const r = map.get(ids[k]); if (r) state.records[p] = r; });
+}
+function moveVisible(id, dir){
+  const ids = visibleRecords().map(r => r.id);
+  const i = ids.indexOf(id), j = i + dir;
+  if (i < 0 || j < 0 || j >= ids.length) return;
+  [ids[i], ids[j]] = [ids[j], ids[i]];
+  applyVisibleOrder(ids); save(); renderList();
+}
+
+/* ================= ОБЩИЙ РЕНДЕР ================= */
+function computeSig(){ return state.records.map(r => r.id + statusOf(r)).join('|') + '#' + state.settings.thresholdH + '#' + state.records.length; }
+function renderAll(){
+  renderStats(); renderNext(); renderChips(); renderViews(); renderList(); renderBadge();
+  if (panelOpen) renderNotifs();
+  if (drawerId && !findRec(drawerId)) closeDrawer();
+  lastSig = computeSig();
+}
+function syncControls(){
+  el.thresholdSel.value = String(state.settings.thresholdH);
+  el.soundTgl.checked = state.settings.sound;
+  el.sysTgl.checked = state.settings.sysNotif;
+  el.sortSel.value = state.prefs.sort;
+  el.navSound.innerHTML = '<i class="ico">' + icon(state.settings.sound ? 'vol' : 'volx') + '</i>';
+  el.navSound.title = state.settings.sound ? 'Звук включён — нажмите, чтобы выключить' : 'Звук выключен — нажмите, чтобы включить';
+  el.navSound.setAttribute('aria-pressed', state.settings.sound);
+}
+function permState(){
+  if (!('Notification' in window)) return 'unsupported';
+  return Notification.permission;
+}
+function renderPerm(){
+  const p = permState(), chip = el.navPerm;
+  chip.classList.remove('p-ok', 'p-no', 'p-ask');
+  if (p === 'granted') { chip.classList.add('p-ok'); chip.innerHTML = '<span class="dot"></span><span class="pc-t">Уведомления вкл</span>'; chip.title = 'Нажмите, чтобы отправить тест'; el.permBtnTxt.textContent = 'Разрешено ✓'; el.permBtn.disabled = true; el.permHint.textContent = 'Системные уведомления приходят, даже когда вкладка свёрнута.'; }
+  else if (p === 'denied') { chip.classList.add('p-no'); chip.innerHTML = '<span class="dot"></span><span class="pc-t">Уведомления выкл</span>'; chip.title = 'Как включить'; el.permBtnTxt.textContent = 'Заблокировано'; el.permBtn.disabled = true; el.permHint.textContent = 'Уведомления заблокированы в браузере. Разрешите их через значок замка в адресной строке. Напоминания внутри вкладки работают всегда.'; }
+  else if (p === 'default') { chip.classList.add('p-ask'); chip.innerHTML = '<span class="dot"></span><span class="pc-t">Включить уведомления</span>'; chip.title = 'Разрешить системные уведомления'; el.permBtnTxt.textContent = 'Разрешить уведомления'; el.permBtn.disabled = false; el.permHint.textContent = 'Браузер покажет уведомление, даже если вкладка свёрнута.'; }
+  else { chip.classList.add('p-no'); chip.innerHTML = '<span class="dot"></span><span class="pc-t">Не поддерживается</span>'; el.permBtnTxt.textContent = 'Не поддерживается'; el.permBtn.disabled = true; el.permHint.textContent = 'Браузер не поддерживает системные уведомления — используйте напоминания внутри вкладки.'; }
+}
+function requestPerm(){
+  const p = permState();
+  if (p === 'granted') { pushNotif('test', null, { force: true }); save(); renderBadge(); return; }
+  if (p === 'denied') { toast({ type: 'warn', title: 'Уведомления заблокированы', msg: 'Разрешите их через значок замка в адресной строке браузера.' }); return; }
+  if (p === 'unsupported') { toast({ type: 'info', title: 'Не поддерживается', msg: 'Напоминания будут приходить внутри вкладки.' }); return; }
+  try {
+    Promise.resolve(Notification.requestPermission()).then(res => {
+      renderPerm();
+      if (res === 'granted') { toast({ type: 'success', title: 'Уведомления разрешены', msg: 'Теперь напоминания придут, даже если вкладка свёрнута.' }); pushNotif('test', null, { force: true }); save(); renderBadge(); }
+      else toast({ type: 'warn', title: 'Разрешение не выдано', msg: 'Напоминания продолжат работать внутри вкладки.' });
+    });
+  } catch (e) { renderPerm(); }
+}
+
+/* ================= ЭКСПОРТ / ИМПОРТ ================= */
+function doExport(){
+  const data = { app: 'privatwatch', version: 1, exportedAt: new Date().toISOString(), records: state.records, settings: state.settings, views: state.views };
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'privatwatch-' + new Date().toISOString().slice(0, 10) + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast({ type: 'success', title: 'Файл экспорта сохранён' });
+}
+function doImportFile(file){
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const d = JSON.parse(reader.result);
+      if (!d || !Array.isArray(d.records) || !d.records.every(r => r && r.nick && r.days && r.start)) throw 0;
+      const snap = clone(state);
+      state.records = d.records.map(normalizeRec);
+      state.settings = Object.assign(defaults(), d.settings || {});
+      state.views = Array.isArray(d.views) ? d.views.slice(0, 8) : state.views;
+      selection.clear(); save(); syncControls(); renderPerm(); renderAll(); checkNotifs();
+      const n = state.records.length;
+      toast({ type: 'success', title: 'Импортировано: ' + n + ' ' + plural(n, ['запись', 'записи', 'записей']),
+        action: { label: 'Отменить', fn: () => { state = snap; save(); syncControls(); renderPerm(); renderAll(); toast({ type: 'info', title: 'Импорт отменён' }); } } });
+    } catch (e) { toast({ type: 'danger', title: 'Не удалось импортировать', msg: 'Файл повреждён или имеет неверный формат.' }); }
+  };
+  reader.readAsText(file);
+}
+
+/* ================= ТИКЕР ================= */
+function updateDynamic(){
+  const map = new Map(state.records.map(r => [r.id, r]));
+  document.querySelectorAll('[data-cd]').forEach(node => {
+    const r = map.get(node.dataset.cd); if (!r) return;
+    const rem = remaining(r);
+    node.textContent = rem <= 0 ? fmtAgo(-rem) : fmtLeft(rem);
+  });
+  document.querySelectorAll('[data-bar]').forEach(node => {
+    const r = map.get(node.dataset.bar); if (!r) return;
+    node.style.width = clamp(remaining(r) / (r.days * DAY) * 100, 0, 100) + '%';
+  });
+  const nl = $('nextLeft');
+  if (nl) { const near = nearestRec(); if (near) nl.textContent = fmtLeft(remaining(near)); }
+  tickDrawer();
+}
+function tick(){
+  tickN++;
+  updateDynamic();
+  if (tickN % 15 === 0) checkNotifs();
+  const sig = computeSig();
+  if (sig !== lastSig) renderAll();
+}
+
+/* ================= СОБЫТИЯ ================= */
+function bind(){
+  /* форма добавления */
+  el.termSeg.addEventListener('click', e => {
+    const b = e.target.closest('.seg-btn'); if (!b) return;
+    formDays = b.dataset.days === 'custom' ? 'custom' : +b.dataset.days;
+    el.termSeg.querySelectorAll('.seg-btn').forEach(x => x.classList.toggle('on', x === b));
+    el.customWrap.hidden = formDays !== 'custom';
+    if (formDays === 'custom') el.daysInput.focus();
+  });
+  const stepDays = d => { el.daysInput.value = clamp((parseInt(el.daysInput.value) || 14) + d, 1, 365); };
+  el.daysMinus.addEventListener('click', () => stepDays(-1));
+  el.daysPlus.addEventListener('click', () => stepDays(1));
+  el.startNow.addEventListener('change', () => {
+    el.startWrap.hidden = el.startNow.checked;
+    if (!el.startNow.checked) { el.startInput.value = toLocalInput(Date.now()); el.startInput.focus(); }
+  });
+  el.nickInput.addEventListener('input', () => { el.nickErr.hidden = true; el.nickInput.classList.remove('err'); });
+  el.addForm.addEventListener('submit', e => {
+    e.preventDefault();
+    const nick = el.nickInput.value.trim();
+    if (nick.length < 2) { el.nickErr.hidden = false; el.nickInput.classList.add('err'); el.nickInput.focus(); return; }
+    const days = formDays === 'custom' ? clamp(parseInt(el.daysInput.value) || 14, 1, 365) : formDays;
+    let start = Date.now();
+    if (!el.startNow.checked) {
+      const ts = new Date(el.startInput.value).getTime();
+      if (isNaN(ts)) { toast({ type: 'warn', title: 'Укажите дату начала' }); el.startInput.focus(); return; }
+      start = ts;
+    }
+    const dup = state.records.some(r => r.nick.toLowerCase() === nick.toLowerCase());
+    const r = normalizeRec({ nick, days, start, note: el.noteInput.value.trim(), created: Date.now() });
+    r.history.push({ t: Date.now(), type: 'created', text: 'Приват создан · ' + days + 'д' });
+    state.records.push(r);
+    if (state.prefs.filter !== 'all' && statusOf(r) !== state.prefs.filter) state.prefs.filter = 'all';
+    const q = el.searchInput.value.trim().toLowerCase();
+    if (q && !nick.toLowerCase().includes(q)) { el.searchInput.value = ''; el.searchClear.classList.remove('show'); }
+    save(); renderAll(); checkNotifs();
+    const card = el.list.querySelector('.rec[data-id="' + r.id + '"]');
+    if (card) { card.classList.add('flash'); card.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    toast({ type: 'success', title: 'Приват добавлен', msg: nick + ' · ' + days + ' ' + plural(days, ['день', 'дня', 'дней']) + ' · до ' + fmtDate(expiry(r)) });
+    if (dup) toast({ type: 'info', title: 'Такой ник уже есть', msg: 'Добавлена ещё одна запись с этим никнеймом.' });
+    el.nickInput.value = ''; el.noteInput.value = '';
+    el.startNow.checked = true; el.startWrap.hidden = true;
+    el.nickInput.focus();
+  });
+
+  /* список: клики */
+  el.list.addEventListener('click', e => {
+    const btn = e.target.closest('[data-act]'); if (!btn) return;
+    const card = e.target.closest('.rec'); if (!card) return;
+    const id = card.dataset.id, r = findRec(id); if (!r) return;
+    const act = btn.dataset.act;
+    if (act === 'open') openDrawer(id);
+    else if (act === 'ext7' || act === 'ext30') {
+      extendRec(r, act === 'ext7' ? 7 : 30); save(); renderAll();
+      if (drawerId === id) refreshDrawer();
+      toast({ type: 'success', title: 'Срок продлён', msg: r.nick + ' — до ' + fmtDate(expiry(r)) });
+    }
+    else if (act === 'del') removeRecords([id]);
+    else if (act === 'up') moveVisible(id, -1);
+    else if (act === 'down') moveVisible(id, 1);
+  });
+  /* список: чекбоксы */
+  el.list.addEventListener('change', e => {
+    const chk = e.target.closest('[data-check]'); if (!chk) return;
+    const id = chk.dataset.check;
+    if (chk.checked) selection.add(id); else selection.delete(id);
+    const card = chk.closest('.rec'); if (card) card.classList.toggle('selected', chk.checked);
+    renderBulk();
+    const arr = visibleRecords(), selVis = arr.filter(r => selection.has(r.id)).length;
+    el.selectAll.checked = arr.length > 0 && selVis === arr.length;
+    el.selectAll.indeterminate = selVis > 0 && selVis < arr.length;
+  });
+  /* drag & drop (ручной порядок) */
+  el.list.addEventListener('dragstart', e => {
+    const grip = e.target.closest('.grip'); if (!grip) { e.preventDefault(); return; }
+    const card = grip.closest('.rec'); dragId = card.dataset.id;
+    card.classList.add('dragging');
+    e.dataTransfer.effectAllowed = 'move';
+    try { e.dataTransfer.setData('text/plain', dragId); } catch (err) {}
+  });
+  el.list.addEventListener('dragover', e => {
+    if (!dragId) return;
+    e.preventDefault();
+    const over = e.target.closest('.rec');
+    const dragged = el.list.querySelector('.rec[data-id="' + dragId + '"]');
+    if (!over || !dragged || over === dragged) return;
+    const rect = over.getBoundingClientRect();
+    const before = e.clientY < rect.top + rect.height / 2;
+    el.list.insertBefore(dragged, before ? over : over.nextSibling);
+  });
+  el.list.addEventListener('drop', e => e.preventDefault());
+  el.list.addEventListener('dragend', () => {
+    if (!dragId) return;
+    const dragged = el.list.querySelector('.rec[data-id="' + dragId + '"]');
+    if (dragged) dragged.classList.remove('dragging');
+    applyVisibleOrder([...el.list.querySelectorAll('.rec')].map(c => c.dataset.id));
+    dragId = null; save(); renderList();
+  });
+
+  /* поиск / сортировка / фильтры */
+  el.searchInput.addEventListener('input', () => {
+    el.searchClear.classList.toggle('show', !!el.searchInput.value);
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => { renderList(); renderViews(); }, 100);
+  });
+  el.searchClear.addEventListener('click', () => { el.searchInput.value = ''; el.searchClear.classList.remove('show'); renderList(); renderViews(); el.searchInput.focus(); });
+  el.sortSel.addEventListener('change', () => { state.prefs.sort = el.sortSel.value; save(); renderList(); renderViews(); });
+  el.filterChips.addEventListener('click', e => {
+    const c = e.target.closest('[data-filter]'); if (!c) return;
+    state.prefs.filter = c.dataset.filter; save(); renderChips(); renderList(); renderViews();
+  });
+  el.selectAll.addEventListener('change', () => {
+    const arr = visibleRecords();
+    if (el.selectAll.checked) arr.forEach(r => selection.add(r.id));
+    else arr.forEach(r => selection.delete(r.id));
+    renderList();
+  });
+
+  /* массовые действия */
+  const bulkExtend = n => {
+    const ids = [...selection]; let k = 0;
+    ids.forEach(id => { const r = findRec(id); if (r) { extendRec(r, n); k++; } });
+    selection.clear(); save(); renderAll();
+    toast({ type: 'success', title: 'Продлено: ' + k + ' ' + plural(k, ['приват', 'привата', 'приватов']), msg: 'Каждому добавлено +' + n + ' ' + plural(n, ['день', 'дня', 'дней']) });
+  };
+  el.bulkExt7.addEventListener('click', () => bulkExtend(7));
+  el.bulkExt30.addEventListener('click', () => bulkExtend(30));
+  el.bulkDel.addEventListener('click', () => removeRecords([...selection]));
+  el.bulkCancel.addEventListener('click', () => { selection.clear(); renderList(); });
+
+  /* сохранённые виды */
+  el.saveViewBtn.addEventListener('click', () => {
+    viewPopOpen = !viewPopOpen;
+    el.viewPop.hidden = !viewPopOpen;
+    if (viewPopOpen) { el.viewNameInput.value = ''; el.viewNameInput.focus(); }
+  });
+  const closeViewPop = () => { viewPopOpen = false; el.viewPop.hidden = true; };
+  el.viewCancel.addEventListener('click', closeViewPop);
+  const saveView = () => {
+    if (state.views.length >= 8) { toast({ type: 'warn', title: 'Максимум 8 видов', msg: 'Удалите один из сохранённых видов.' }); return; }
+    const name = el.viewNameInput.value.trim() || ('Вид ' + (state.views.length + 1));
+    state.views.push({ id: uid(), name, q: el.searchInput.value.trim(), filter: state.prefs.filter, sort: state.prefs.sort });
+    save(); renderViews(); closeViewPop();
+    toast({ type: 'success', title: 'Вид сохранён', msg: '«' + name + '» — поиск, фильтр и сортировка в одном клике.' });
+  };
+  el.viewSave.addEventListener('click', saveView);
+  el.viewNameInput.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveView(); } });
+  el.viewChips.addEventListener('click', e => {
+    const del = e.target.closest('[data-vdel]');
+    if (del) { state.views = state.views.filter(v => v.id !== del.dataset.vdel); save(); renderViews(); return; }
+    const chip = e.target.closest('[data-vid]'); if (!chip) return;
+    const v = state.views.find(x => x.id === chip.dataset.vid); if (!v) return;
+    el.searchInput.value = v.q; el.searchClear.classList.toggle('show', !!v.q);
+    state.prefs.filter = v.filter; state.prefs.sort = v.sort; el.sortSel.value = v.sort;
+    save(); renderChips(); renderList(); renderViews();
+  });
+
+  /* строка ближайшего истечения */
+  el.nextStrip.addEventListener('click', e => {
+    const b = e.target.closest('[data-next]'); if (!b) return;
+    if (b.dataset.next === 'open') openDrawer(b.dataset.id);
+    else if (b.dataset.next === 'ext') {
+      const r = findRec(b.dataset.id); if (!r) return;
+      extendRec(r, 7); save(); renderAll();
+      toast({ type: 'success', title: 'Срок продлён', msg: r.nick + ' — до ' + fmtDate(expiry(r)) });
+    }
+    else if (b.dataset.next === 'extAll') {
+      let k = 0;
+      state.records.forEach(r => { if (remaining(r) <= 0) { extendRec(r, 7); k++; } });
+      save(); renderAll();
+      toast({ type: 'success', title: 'Продлено: ' + k + ' ' + plural(k, ['приват', 'привата', 'приватов']), msg: 'Каждому истёкшему выдано +7 дней.' });
+    }
+  });
+
+  /* пустые состояния */
+  el.emptyAddBtn.addEventListener('click', () => { el.addCard.scrollIntoView({ behavior: 'smooth' }); setTimeout(() => el.nickInput.focus(), 350); });
+  el.emptyResetBtn.addEventListener('click', () => {
+    el.searchInput.value = ''; el.searchClear.classList.remove('show');
+    state.prefs.filter = 'all'; save(); renderAll();
+  });
+
+  /* настройки */
+  el.thresholdSel.addEventListener('change', () => {
+    state.settings.thresholdH = +el.thresholdSel.value; save(); renderAll(); checkNotifs();
+    const h = state.settings.thresholdH;
+    toast({ type: 'info', title: 'Порог напоминания обновлён', msg: 'Уведомлять за ' + (h >= 24 ? (h / 24) + ' ' + plural(h / 24, ['день', 'дня', 'дней']) : h + ' ' + plural(h, ['час', 'часа', 'часов'])) + ' до истечения.' });
+  });
+  const setSound = v => {
+    state.settings.sound = v; save(); syncControls();
+    if (v) chime();
+  };
+  el.soundTgl.addEventListener('change', () => setSound(el.soundTgl.checked));
+  el.navSound.addEventListener('click', () => setSound(!state.settings.sound));
+  el.sysTgl.addEventListener('change', () => {
+    state.settings.sysNotif = el.sysTgl.checked; save();
+    if (el.sysTgl.checked && permState() === 'default') requestPerm();
+  });
+  el.permBtn.addEventListener('click', requestPerm);
+  el.navPerm.addEventListener('click', requestPerm);
+  el.testBtn.addEventListener('click', () => { pushNotif('test', null, { force: true }); save(); renderBadge(); if (panelOpen) renderNotifs(); });
+  el.exportBtn.addEventListener('click', doExport);
+  el.footExport.addEventListener('click', doExport);
+  el.importBtn.addEventListener('click', () => el.importFile.click());
+  el.footImport.addEventListener('click', () => el.importFile.click());
+  el.importFile.addEventListener('change', () => { if (el.importFile.files[0]) doImportFile(el.importFile.files[0]); el.importFile.value = ''; });
+  el.clearBtn.addEventListener('click', () => {
+    if (!state.records.length && !state.notifs.length) { toast({ type: 'info', title: 'Уже пусто' }); return; }
+    const snap = { records: clone(state.records), notifs: clone(state.notifs) };
+    state.records = []; state.notifs = []; selection.clear(); closeDrawer();
+    save(); renderAll();
+    toast({ type: 'danger', title: 'Все данные очищены', msg: 'Записи и журнал уведомлений удалены.',
+      action: { label: 'Отменить', fn: () => { state.records = snap.records; state.notifs = snap.notifs; save(); renderAll(); toast({ type: 'success', title: 'Восстановлено' }); } } });
+  });
+
+  /* колокольчик */
+  el.navBell.addEventListener('click', () => toggleBell());
+  el.markAllBtn.addEventListener('click', () => { state.notifs.forEach(n => n.read = true); save(); renderBadge(); renderNotifs(); });
+  el.clearNotifsBtn.addEventListener('click', () => {
+    const snap = clone(state.notifs);
+    state.notifs = []; save(); renderBadge(); renderNotifs();
+    toast({ type: 'info', title: 'Журнал очищен', action: { label: 'Отменить', fn: () => { state.notifs = snap; save(); renderBadge(); renderNotifs(); } } });
+  });
+  el.notifList.addEventListener('click', e => {
+    const item = e.target.closest('[data-nid]'); if (!item) return;
+    const n = state.notifs.find(x => x.id === item.dataset.nid); if (!n) return;
+    n.read = true; save(); renderBadge(); renderNotifs();
+    if (n.recId && findRec(n.recId)) { toggleBell(false); openDrawer(n.recId); }
+    else if (n.recId) toast({ type: 'info', title: 'Запись уже удалена' });
+  });
+
+  /* дравер */
+  el.drawerScrim.addEventListener('click', closeDrawer);
+  el.drawer.addEventListener('click', e => {
+    const step = e.target.closest('[data-dstep]');
+    if (step) { const inp = $('dDays'); if (inp) inp.value = clamp((parseInt(inp.value) || 7) + (+step.dataset.dstep), 1, 365); return; }
+    const b = e.target.closest('[data-dact]'); if (!b) return;
+    const r = findRec(drawerId);
+    const act = b.dataset.dact;
+    if (act === 'close') closeDrawer();
+    else if (!r) closeDrawer();
+    else if (act === 'ext7' || act === 'ext30') {
+      extendRec(r, act === 'ext7' ? 7 : 30); save(); renderAll(); refreshDrawer();
+      toast({ type: 'success', title: 'Срок продлён', msg: r.nick + ' — до ' + fmtDate(expiry(r)) });
+    }
+    else if (act === 'del') { const id = r.id; closeDrawer(); removeRecords([id]); }
+  });
+  el.drawer.addEventListener('submit', e => {
+    if (e.target.id !== 'dForm') return;
+    e.preventDefault();
+    const r = findRec(drawerId); if (!r) { closeDrawer(); return; }
+    const nick = $('dNick').value.trim();
+    if (nick.length < 2) { toast({ type: 'warn', title: 'Никнейм слишком короткий', msg: 'Минимум 2 символа.' }); $('dNick').focus(); return; }
+    const days = clamp(parseInt($('dDays').value) || r.days, 1, 365);
+    const start = new Date($('dStart').value).getTime();
+    if (isNaN(start)) { toast({ type: 'warn', title: 'Некорректная дата начала' }); $('dStart').focus(); return; }
+    r.nick = nick; r.note = $('dNote').value.trim(); r.days = days; r.start = start;
+    resetFlags(r); pushHist(r, 'edit', 'Данные изменены');
+    save(); renderAll(); refreshDrawer(); checkNotifs();
+    toast({ type: 'success', title: 'Изменения сохранены', msg: r.nick + ' — срок до ' + fmtDate(expiry(r)) });
+  });
+  /* фокус-ловушка в дравере */
+  el.drawer.addEventListener('keydown', e => {
+    if (e.key !== 'Tab') return;
+    const f = [...el.drawer.querySelectorAll('button,input,textarea,select,[tabindex="-1"]')].filter(x => !x.disabled && x.offsetParent !== null);
+    if (!f.length) return;
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+
+  /* глобальные клики / клавиши */
+  document.addEventListener('mousedown', e => {
+    if (panelOpen && !el.bellPanel.contains(e.target) && !el.navBell.contains(e.target)) toggleBell(false);
+    if (viewPopOpen && !el.viewPop.contains(e.target) && !el.saveViewBtn.contains(e.target)) { viewPopOpen = false; el.viewPop.hidden = true; }
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      if (viewPopOpen) { viewPopOpen = false; el.viewPop.hidden = true; return; }
+      if (panelOpen) { toggleBell(false); return; }
+      if (drawerId) closeDrawer();
+      return;
+    }
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+    if (e.key === '/' && !typing && !drawerId) { e.preventDefault(); el.searchInput.focus(); }
+    if ((e.key === 'n' || e.key === 'т') && !typing && !drawerId) { e.preventDefault(); el.addCard.scrollIntoView({ behavior: 'smooth' }); setTimeout(() => el.nickInput.focus(), 300); }
+  });
+  window.addEventListener('pointerdown', unlockAudio, { once: true, passive: true });
+  window.addEventListener('keydown', unlockAudio, { once: true });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkNotifs(); updateDynamic(); const s = computeSig(); if (s !== lastSig) renderAll(); } });
+  window.addEventListener('storage', e => {
+    if (e.key !== KEY || !e.newValue) return;
+    const fresh = load(); if (!fresh) return;
+    state = fresh; selection.clear(); syncControls(); renderPerm(); renderAll();
+    if (drawerId) refreshDrawer();
+  });
+
+  /* scrollspy */
+  const links = [...document.querySelectorAll('.nav-link')];
+  const spy = new IntersectionObserver(entries => {
+    entries.forEach(en => {
+      if (en.isIntersecting) links.forEach(l => l.classList.toggle('on', l.dataset.spy === en.target.id));
+    });
+  }, { rootMargin: '-40% 0px -55% 0px' });
+  ['panel', 'privates', 'settingsCard'].forEach(id => { const s = $(id); if (s) spy.observe(s); });
+}
+
+/* ================= СТАРТ ================= */
+function init(){
+  document.querySelectorAll('[data-icon]').forEach(n => { n.innerHTML = icon(n.dataset.icon); });
+  makeLogo();
+  el.startInput.value = toLocalInput(Date.now());
+  syncControls(); renderPerm(); bind(); renderAll();
+  save();
+  setInterval(tick, 1000);
+  setTimeout(() => { checkNotifs(); }, 700);
+  setTimeout(() => el.list.classList.remove('anim'), 1200);
+}
+init();
+</script>
+</body>
+</html>
